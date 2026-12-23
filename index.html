@@ -1,1732 +1,632 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Public Law Runner - เกม 3D กฎหมายมหาชนเบื้องต้น</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <!-- Google Fonts: Kanit & Inter -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
+    :root {
+      --bg: #0f172a;
+      --card: rgba(30, 41, 59, 0.9);
+      --primary: #38bdf8;
+      --accent: #facc15;
+      --danger: #f87171;
+      --success: #4ade80;
+      --text: #f8fafc;
     }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: 'Kanit', 'Inter', sans-serif;
-      background: #070b1a;
-      color: #f8fafc;
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0; overflow: hidden; background: var(--bg); color: var(--text);
+      touch-action: manipulation; user-select: none;
     }
-    #game-canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-    }
-    #game-canvas-container canvas {
-      display: block;
-      width: 100% !important;
-      height: 100% !important;
-    }
-    /* Glassmorphism Panels */
-    .glass {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-    .glass-light {
-      background: rgba(30, 41, 59, 0.65);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-    }
-    .neon-text {
-      text-shadow: 0 0 14px rgba(56, 189, 248, 0.75), 0 0 28px rgba(139, 92, 246, 0.45);
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
-      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    }
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 26px rgba(99, 102, 241, 0.55);
-      filter: brightness(1.08);
-    }
-    .btn-primary:active {
-      transform: translateY(1px) scale(0.98);
-    }
-    .btn-secondary {
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      transition: all 0.15s ease;
-    }
-    .btn-secondary:hover {
-      background: rgba(51, 65, 85, 0.95);
-      border-color: rgba(56, 189, 248, 0.75);
-      transform: translateY(-1px);
-    }
-    .btn-gold {
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
-    }
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
-      border-radius: 99px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(56, 189, 248, 0.45);
-      border-radius: 99px;
-    }
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-6px); }
-    }
-    .animate-float {
-      animation: floatSlow 3.5s ease-in-out infinite;
-    }
-    @keyframes pulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65); }
-      70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
-    }
-    .pulse-ring {
-      animation: pulseRing 2s infinite;
-    }
+    #game-container { position: fixed; inset: 0; z-index: 1; }
+
+    /* Overlay Screens */
     .screen {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
+      position: fixed; inset: 0; z-index: 10;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); padding: 20px;
     }
-    .screen.active {
-      display: flex;
+    .screen.active { display: flex; }
+
+    .panel {
+      background: var(--card); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 20px; padding: 24px; width: 100%; max-width: 520px;
+      text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      max-height: 90vh; overflow-y: auto;
     }
-    .hud-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
+    h1 { margin: 0 0 8px; color: var(--primary); font-size: 2rem; }
+    h2 { margin: 0 0 12px; color: var(--primary); }
+    p { color: #cbd5e1; line-height: 1.5; }
+
+    button {
+      background: var(--primary); color: #0f172a; border: none; border-radius: 12px;
+      padding: 12px 20px; font-size: 1rem; font-weight: bold; cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s; margin: 6px;
+    }
+    button:hover { opacity: 0.9; transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: #475569; color: #fff; }
+    button.danger { background: var(--danger); color: #0f172a; }
+    button.success { background: var(--success); color: #0f172a; }
+    button.small { padding: 6px 12px; font-size: 0.85rem; margin: 2px; }
+
+    /* HUD */
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 5;
+      display: none; justify-content: space-between; align-items: center;
       pointer-events: none;
-      display: none;
     }
-    .hud-overlay.active {
-      display: block;
+    .hud-box {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 8px 16px; border-radius: 12px; font-weight: bold; font-size: 1rem;
     }
-    .pointer-auto {
-      pointer-events: auto;
+    #touch-controls {
+      position: fixed; bottom: 20px; left: 0; right: 0; z-index: 5;
+      display: none; justify-content: center; gap: 16px;
     }
+    .ctrl-btn {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(56, 189, 248, 0.25); border: 2px solid var(--primary);
+      color: #fff; font-size: 1.5rem; margin: 0;
+    }
+
+    /* Quiz Modal */
+    .quiz-option {
+      display: block; width: 100%; text-align: left;
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+      margin: 8px 0; padding: 12px 14px; border-radius: 10px;
+    }
+    .quiz-option:hover { border-color: var(--primary); background: #334155; }
+
+    /* Inputs & Teacher Mode */
+    input, select, textarea {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 0.95rem; margin-bottom: 10px;
+    }
+    .q-item {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px; margin-bottom: 8px; text-align: left; font-size: 0.9rem;
+    }
+    .error-text { color: var(--danger); font-size: 0.9rem; margin: 4px 0 10px; display: none; }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
-  <!-- Three.js Canvas Container -->
-  <div id="game-canvas-container"></div>
+  <!-- 3D Canvas -->
+  <div id="game-container"></div>
 
-  <!-- Toast Notification (Never use alert/confirm) -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-[92%] max-w-md items-center"></div>
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-box">คะแนน: <span id="score-val">0</span> | เหรียญ: <span id="coin-val">0</span></div>
+    <div class="hud-box">ตอบถูก: <span id="correct-val">0</span></div>
+  </div>
 
-  <!-- ================= HUD (Active during gameplay) ================= -->
-  <div id="hud" class="hud-overlay">
-    <!-- Top Stats Bar -->
-    <div class="w-full p-3 sm:p-4 flex items-start justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="glass px-3 py-1.5 rounded-xl flex items-center gap-2">
-          <i class="fa-solid fa-star text-cyan-400"></i>
-          <div>
-            <div class="text-[10px] uppercase tracking-wider text-slate-300 leading-none">คะแนน</div>
-            <div id="hud-score" class="text-base sm:text-lg font-bold text-white leading-tight">0</div>
-          </div>
-        </div>
-        <div class="glass px-3 py-1.5 rounded-xl flex items-center gap-2">
-          <i class="fa-solid fa-coins text-amber-400"></i>
-          <div>
-            <div class="text-[10px] uppercase tracking-wider text-slate-300 leading-none">เหรียญ</div>
-            <div id="hud-coins" class="text-base sm:text-lg font-bold text-amber-300 leading-tight">0</div>
-          </div>
-        </div>
-        <div class="glass px-3 py-1.5 rounded-xl flex items-center gap-2">
-          <i class="fa-solid fa-route text-emerald-400"></i>
-          <div>
-            <div class="text-[10px] uppercase tracking-wider text-slate-300 leading-none">ระยะทาง</div>
-            <div id="hud-distance" class="text-base sm:text-lg font-bold text-emerald-300 leading-tight">0 m</div>
-          </div>
-        </div>
-        <div class="glass px-3 py-1.5 rounded-xl flex items-center gap-2">
-          <i class="fa-solid fa-scale-balanced text-violet-400"></i>
-          <div>
-            <div class="text-[10px] uppercase tracking-wider text-slate-300 leading-none">ความรู้ / LV</div>
-            <div class="text-sm sm:text-base font-bold text-violet-300 leading-tight">
-              <span id="hud-knowledge">0</span> · LV.<span id="hud-level">1</span>
-            </div>
-          </div>
-        </div>
+  <!-- Mobile Controls -->
+  <div id="touch-controls">
+    <button class="ctrl-btn" onclick="moveLane(-1)">◀</button>
+    <button class="ctrl-btn" onclick="jump()">▲</button>
+    <button class="ctrl-btn" onclick="moveLane(1)">▶</button>
+  </div>
+
+  <!-- Main Menu -->
+  <div id="menu-screen" class="screen active">
+    <div class="panel">
+      <h1>⚖️ Public Law Runner</h1>
+      <p>เกมวิ่ง 3 มิติเพื่อการเรียนรู้วิชากฎหมายมหาชนเบื้องต้น<br>หลบสิ่งกีดขวาง เก็บเหรียญ และผ่านประตูคำถามเพื่อรับโบนัส!</p>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-top:16px;">
+        <button onclick="startGame()">▶ เริ่มเล่นเกม</button>
+        <button class="secondary" onclick="showScreen('howto-screen')">📖 วิธีเล่น</button>
+        <button class="secondary" onclick="openTeacherPinModal()">🔒 Teacher Mode (สำหรับอาจารย์)</button>
       </div>
-
-      <!-- Top Right Controls -->
-      <div class="flex items-center gap-2 pointer-auto">
-        <button id="btn-sound-hud" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-cyan-300 hover:text-white transition" title="เปิด/ปิดเสียง">
-          <i class="fa-solid fa-volume-high"></i>
-        </button>
-        <button id="btn-pause" class="glass w-10 h-10 rounded-xl flex items-center justify-center text-white hover:bg-slate-700/80 transition" title="หยุดชั่วคราว">
-          <i class="fa-solid fa-pause"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Active Power-ups Indicators -->
-    <div id="hud-powerups" class="px-4 flex flex-col gap-2 w-fit"></div>
-
-    <!-- On-Screen Touch Controls (Mobile / Tablet friendly) -->
-    <div class="fixed bottom-4 inset-x-0 px-4 flex items-end justify-between pointer-auto sm:max-w-lg sm:mx-auto">
-      <div class="flex gap-3">
-        <button id="ctrl-left" class="glass w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl text-cyan-300 active:scale-90 transition shadow-lg">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-        <button id="ctrl-right" class="glass w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl text-cyan-300 active:scale-90 transition shadow-lg">
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-      </div>
-      <button id="ctrl-jump" class="glass w-16 h-16 sm:w-18 sm:h-18 rounded-2xl flex items-center justify-center text-2xl text-amber-300 active:scale-90 transition shadow-lg border-amber-400/40">
-        <i class="fa-solid fa-arrow-up"></i>
-      </button>
+      <p style="font-size:0.85rem; margin-top:16px;">คะแนนสูงสุด (High Score): <strong id="high-score-display">0</strong></p>
     </div>
   </div>
 
-  <!-- ================= MAIN MENU ================= -->
-  <div id="screen-menu" class="screen active">
-    <div class="glass rounded-3xl p-6 sm:p-8 w-full max-w-xl text-center relative overflow-hidden">
-      <div class="absolute -top-20 -right-20 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-20 -left-20 w-48 h-48 bg-violet-500/20 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs sm:text-sm font-medium mb-3">
-        <i class="fa-solid fa-landmark"></i> เกม 3D เพื่อการเรียนรู้ • กฎหมายมหาชนเบื้องต้น
-      </div>
-      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight neon-text text-white mb-2 animate-float">
-        PUBLIC LAW <span class="text-cyan-400">RUNNER</span>
-      </h1>
-      <p class="text-slate-300 text-sm sm:text-base mb-5">
-        วิ่งฝ่าเมืองกฎหมายแห่งอนาคต หลบสิ่งกีดขวาง ชนประตูความรู้เพื่อตอบคำถามทั้ง 80 ข้อ!
+  <!-- How to Play -->
+  <div id="howto-screen" class="screen">
+    <div class="panel">
+      <h2>📖 วิธีเล่น</h2>
+      <p style="text-align:left;">
+        • <b>คอมพิวเตอร์:</b> กดลูกศรซ้าย/ขวา (<code>←</code> <code>→</code> หรือ <code>A</code>/<code>D</code>) เพื่อเปลี่ยนเลน และกด <code>Spacebar</code> หรือ <code>↑</code> เพื่อกระโดด<br><br>
+        • <b>มือถือ/แท็บเล็ต:</b> กดปุ่ม ◀ ▲ ▶ ด้านล่างหน้าจอ<br><br>
+        • <b>ประตูคำถามสีฟ้า:</b> เมื่อวิ่งผ่านจะมีคำถามกฎหมายมหาชนเด้งขึ้นมา ตอบถูกได้โบนัส +50 คะแนน และ +5 เหรียญ!
       </p>
+      <button onclick="showScreen('menu-screen')">กลับหน้าหลัก</button>
+    </div>
+  </div>
 
-      <!-- Selected Character & High Score Badge -->
-      <div class="flex flex-wrap items-center justify-center gap-3 mb-6">
-        <div class="glass-light px-4 py-2 rounded-2xl flex items-center gap-2 text-sm">
-          <i class="fa-solid fa-user-astronaut text-cyan-400"></i>
-          <span>ตัวละคร: <strong id="menu-char-name" class="text-white">นักศึกษากฎหมาย</strong></span>
-        </div>
-        <div class="glass-light px-4 py-2 rounded-2xl flex items-center gap-2 text-sm">
-          <i class="fa-solid fa-trophy text-amber-400"></i>
-          <span>สถิติสูงสุด: <strong id="menu-high-score" class="text-amber-300">0</strong></span>
-        </div>
-      </div>
+  <!-- Quiz Modal -->
+  <div id="quiz-screen" class="screen">
+    <div class="panel">
+      <h2 id="quiz-title">❓ คำถามกฎหมายมหาชน</h2>
+      <p id="quiz-question" style="font-size:1.1rem; color:#fff; font-weight:bold;"></p>
+      <div id="quiz-options"></div>
+      <div id="quiz-feedback" style="margin-top:12px; font-weight:bold;"></div>
+      <button id="quiz-continue-btn" style="display:none; margin-top:12px;" onclick="resumeAfterQuiz()">วิ่งต่อ ▶</button>
+    </div>
+  </div>
 
-      <!-- Primary Start Button -->
-      <button id="btn-start-game" class="btn-primary pulse-ring w-full py-3.5 sm:py-4 rounded-2xl text-lg sm:text-xl font-bold text-white flex items-center justify-center gap-2 mb-4">
-        <i class="fa-solid fa-play"></i> เริ่มเล่นเกม
-      </button>
+  <!-- Game Over Screen -->
+  <div id="gameover-screen" class="screen">
+    <div class="panel">
+      <h2 style="color:var(--danger);">💥 จบเกม!</h2>
+      <p style="font-size:1.1rem;">
+        คะแนนที่ได้: <strong id="final-score">0</strong><br>
+        เหรียญที่เก็บได้: <strong id="final-coins">0</strong><br>
+        ตอบคำถามถูก: <strong id="final-correct">0</strong> ข้อ
+      </p>
+      <button onclick="startGame()">🔄 เล่นอีกครั้ง</button>
+      <button class="secondary" onclick="showScreen('menu-screen')">กลับหน้าหลัก</button>
+    </div>
+  </div>
 
-      <!-- Menu Navigation Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-sm">
-        <button data-goto="screen-char" class="btn-secondary py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-100">
-          <i class="fa-solid fa-users text-cyan-400"></i> ตัวละคร
-        </button>
-        <button data-goto="screen-howto" class="btn-secondary py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-100">
-          <i class="fa-solid fa-circle-question text-emerald-400"></i> วิธีเล่น
-        </button>
-        <button data-goto="screen-leaderboard" class="btn-secondary py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-100">
-          <i class="fa-solid fa-ranking-star text-amber-400"></i> อันดับ
-        </button>
-        <button data-goto="screen-achievements" class="btn-secondary py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-100">
-          <i class="fa-solid fa-medal text-violet-400"></i> เหรียญรางวัล
-        </button>
-        <button data-goto="screen-teacher" class="btn-secondary py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-100">
-          <i class="fa-solid fa-chalkboard-user text-rose-400"></i> Teacher Mode
-        </button>
-        <button id="btn-sound-menu" class="btn-secondary py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-100">
-          <i class="fa-solid fa-volume-high text-cyan-300"></i> <span>เสียง: เปิด</span>
-        </button>
+  <!-- Teacher Mode PIN Modal -->
+  <div id="teacher-pin-modal" class="screen">
+    <div class="panel" style="max-width:340px;">
+      <h2>🔒 Teacher Mode</h2>
+      <p>กรุณากรอกรหัสผ่านสำหรับอาจารย์</p>
+      <input type="password" id="teacher-pin-input" placeholder="รหัสผ่าน (ค่าเริ่มต้น: 1234)" style="text-align:center;" />
+      <div id="teacher-pin-error" class="error-text">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่</div>
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button class="secondary" style="flex:1;" onclick="closeTeacherPinModal()">ยกเลิก</button>
+        <button style="flex:1;" onclick="verifyTeacherPin()">เข้าสู่ระบบ</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= SELECT CHARACTER ================= -->
-  <div id="screen-char" class="screen">
-    <div class="glass rounded-3xl p-6 w-full max-w-2xl">
-      <div class="flex items-center justify-between mb-5">
-        <h2 class="text-2xl font-bold flex items-center gap-2 text-white">
-          <i class="fa-solid fa-users text-cyan-400"></i> เลือกตัวละคร 3D
-        </h2>
-        <button data-goto="screen-menu" class="btn-secondary px-3 py-1.5 rounded-xl text-sm">
-          <i class="fa-solid fa-arrow-left mr-1"></i> กลับ
-        </button>
-      </div>
-      <div id="char-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5"></div>
-      <button id="btn-confirm-char" class="btn-primary w-full py-3 rounded-2xl font-bold text-white">
-        ยืนยันตัวละครและกลับหน้าหลัก
-      </button>
-    </div>
-  </div>
+  <!-- Teacher Mode Panel -->
+  <div id="teacher-screen" class="screen">
+    <div class="panel" style="max-width:650px;">
+      <h2>👩‍🏫 จัดการคลังคำถาม (Teacher Mode)</h2>
+      <p style="font-size:0.9rem;">เพิ่มหรือลบคำถามที่ต้องการให้นักเรียนเจอในเกม (บันทึกในเครื่องอัตโนมัติ)</p>
 
-  <!-- ================= HOW TO PLAY ================= -->
-  <div id="screen-howto" class="screen">
-    <div class="glass rounded-3xl p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto custom-scroll">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-2xl font-bold flex items-center gap-2 text-white">
-          <i class="fa-solid fa-circle-question text-emerald-400"></i> วิธีเล่นเกม
-        </h2>
-        <button data-goto="screen-menu" class="btn-secondary px-3 py-1.5 rounded-xl text-sm">
-          <i class="fa-solid fa-arrow-left mr-1"></i> กลับ
-        </button>
-      </div>
-      <div class="space-y-3 text-sm sm:text-base text-slate-200">
-        <div class="glass-light p-3.5 rounded-2xl flex gap-3 items-start">
-          <i class="fa-solid fa-keyboard text-cyan-400 text-xl mt-0.5"></i>
-          <div>
-            <div class="font-semibold text-white">คอมพิวเตอร์ (Keyboard)</div>
-            <p class="text-slate-300 text-sm">กด <kbd class="px-1.5 py-0.5 bg-slate-700 rounded">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded">→</kbd> หรือ <kbd class="px-1.5 py-0.5 bg-slate-700 rounded">A</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded">D</kbd> เพื่อเปลี่ยนเลน / กด <kbd class="px-1.5 py-0.5 bg-slate-700 rounded">Space</kbd> หรือ <kbd class="px-1.5 py-0.5 bg-slate-700 rounded">↑</kbd> เพื่อกระโดด</p>
-          </div>
-        </div>
-        <div class="glass-light p-3.5 rounded-2xl flex gap-3 items-start">
-          <i class="fa-solid fa-mobile-screen text-amber-400 text-xl mt-0.5"></i>
-          <div>
-            <div class="font-semibold text-white">มือถือ / แท็บเล็ต (Touch)</div>
-            <p class="text-slate-300 text-sm">ปัดหน้าจอ (Swipe) ซ้าย/ขวา เพื่อเปลี่ยนเลน ปัดขึ้นเพื่อกระโดด หรือกดปุ่มควบคุมด้านล่างหน้าจอ</p>
-          </div>
-        </div>
-        <div class="glass-light p-3.5 rounded-2xl flex gap-3 items-start">
-          <i class="fa-solid fa-door-open text-violet-400 text-xl mt-0.5"></i>
-          <div>
-            <div class="font-semibold text-white">ประตูความรู้ (Knowledge Gate)</div>
-            <p class="text-slate-300 text-sm">เมื่อวิ่งชนประตูแสงสีม่วง เกมจะหยุดชั่วคราวและสุ่มคำถามกฎหมายมหาชนเบื้องต้น ตอบถูกภายในเวลาที่กำหนดรับโบนัสคะแนนและเหรียญ!</p>
-          </div>
-        </div>
-        <div class="glass-light p-3.5 rounded-2xl flex gap-3 items-start">
-          <i class="fa-solid fa-shield-halved text-emerald-400 text-xl mt-0.5"></i>
-          <div>
-            <div class="font-semibold text-white">Power-ups พิเศษ</div>
-            <p class="text-slate-300 text-sm"><strong>โล่ป้องกัน (สีฟ้า):</strong> ป้องกันการชนสิ่งกีดขวาง 1 ครั้ง • <strong>แม่เหล็ก (สีชมพู):</strong> ดูดเหรียญทุกเลนเข้าหาตัวอัตโนมัติ</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= QUIZ MODAL ================= -->
-  <div id="screen-quiz" class="screen">
-    <div class="glass rounded-3xl p-5 sm:p-6 w-full max-w-xl max-h-[92vh] overflow-y-auto custom-scroll border-violet-400/50">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="px-2.5 py-1 rounded-full bg-violet-500/25 border border-violet-400/40 text-violet-200 text-xs font-semibold">
-            <i class="fa-solid fa-scale-balanced mr-1"></i> ประตูความรู้
-          </span>
-          <span id="quiz-difficulty" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-            ง่าย
-          </span>
-        </div>
-        <div class="flex items-center gap-2 bg-slate-900/80 px-3 py-1 rounded-full border border-cyan-400/40">
-          <i class="fa-solid fa-stopwatch text-cyan-400"></i>
-          <span id="quiz-timer" class="font-bold text-cyan-300">20</span>s
-        </div>
-      </div>
-
-      <!-- Progress Bar Timer -->
-      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-4">
-        <div id="quiz-timer-bar" class="h-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all duration-1000 linear" style="width: 100%"></div>
-      </div>
-
-      <h3 id="quiz-question" class="text-lg sm:text-xl font-semibold text-white leading-snug mb-4">
-        คำถาม...
-      </h3>
-
-      <div id="quiz-options" class="space-y-2.5 mb-4"></div>
-
-      <!-- Feedback Box -->
-      <div id="quiz-feedback" class="hidden rounded-2xl p-4 mb-4 text-sm border"></div>
-
-      <button id="btn-quiz-continue" class="hidden btn-primary w-full py-3 rounded-2xl font-bold text-white">
-        วิ่งต่อ! <i class="fa-solid fa-forward ml-1"></i>
-      </button>
-    </div>
-  </div>
-
-  <!-- ================= PAUSE ================= -->
-  <div id="screen-pause" class="screen">
-    <div class="glass rounded-3xl p-6 w-full max-w-sm text-center">
-      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-3xl text-cyan-300">
-        <i class="fa-solid fa-pause"></i>
-      </div>
-      <h2 class="text-2xl font-bold text-white mb-5">หยุดเกมชั่วคราว</h2>
-      <div class="space-y-3">
-        <button id="btn-resume" class="btn-primary w-full py-3 rounded-2xl font-bold text-white">
-          <i class="fa-solid fa-play mr-2"></i> เล่นต่อ
-        </button>
-        <button id="btn-restart-pause" class="btn-secondary w-full py-3 rounded-2xl font-semibold text-white">
-          <i class="fa-solid fa-rotate-right mr-2"></i> เริ่มใหม่
-        </button>
-        <button id="btn-quit-menu" class="btn-secondary w-full py-3 rounded-2xl font-semibold text-rose-300 border-rose-400/30">
-          <i class="fa-solid fa-house mr-2"></i> กลับหน้าหลัก
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= GAME OVER ================= -->
-  <div id="screen-gameover" class="screen">
-    <div class="glass rounded-3xl p-6 w-full max-w-md text-center">
-      <div class="w-16 h-16 mx-auto mb-2 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-3xl text-rose-400">
-        <i class="fa-solid fa-flag-checkered"></i>
-      </div>
-      <h2 class="text-3xl font-extrabold text-white mb-1">จบเกม!</h2>
-      <p id="go-subtitle" class="text-slate-300 text-sm mb-4">คุณชนสิ่งกีดขวาง ลองอีกครั้งเพื่อทำลายสถิติ</p>
-
-      <div class="grid grid-cols-2 gap-3 mb-4 text-left">
-        <div class="glass-light p-3 rounded-2xl">
-          <div class="text-xs text-slate-400">คะแนนรวม</div>
-          <div id="go-score" class="text-2xl font-bold text-cyan-300">0</div>
-        </div>
-        <div class="glass-light p-3 rounded-2xl">
-          <div class="text-xs text-slate-400">สถิติสูงสุด</div>
-          <div id="go-highscore" class="text-2xl font-bold text-amber-300">0</div>
-        </div>
-        <div class="glass-light p-3 rounded-2xl">
-          <div class="text-xs text-slate-400">ระยะทาง / LV</div>
-          <div class="text-lg font-bold text-emerald-300"><span id="go-distance">0</span>m · LV.<span id="go-level">1</span></div>
-        </div>
-        <div class="glass-light p-3 rounded-2xl">
-          <div class="text-xs text-slate-400">เหรียญ / ตอบถูก</div>
-          <div class="text-lg font-bold text-violet-300"><span id="go-coins">0</span> · <span id="go-knowledge">0</span> ข้อ</div>
-        </div>
-      </div>
-
-      <!-- Save to Leaderboard -->
-      <div class="flex gap-2 mb-4">
-        <input id="go-player-name" type="text" maxlength="20" placeholder="ใส่ชื่อเพื่อบันทึกอันดับ" class="flex-1 bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
-        <button id="btn-save-score" class="btn-gold px-4 py-2 rounded-xl text-sm font-bold text-slate-950">บันทึก</button>
-      </div>
-
-      <div class="flex gap-3">
-        <button id="btn-play-again" class="btn-primary flex-1 py-3 rounded-2xl font-bold text-white">
-          <i class="fa-solid fa-rotate-right mr-1"></i> เล่นอีกครั้ง
-        </button>
-        <button data-goto="screen-menu" class="btn-secondary flex-1 py-3 rounded-2xl font-semibold text-white">
-          <i class="fa-solid fa-house mr-1"></i> หน้าหลัก
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= LEADERBOARD ================= -->
-  <div id="screen-leaderboard" class="screen">
-    <div class="glass rounded-3xl p-6 w-full max-w-lg max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-2xl font-bold flex items-center gap-2 text-white">
-          <i class="fa-solid fa-ranking-star text-amber-400"></i> อันดับผู้เล่นสูงสุด
-        </h2>
-        <button data-goto="screen-menu" class="btn-secondary px-3 py-1.5 rounded-xl text-sm">
-          <i class="fa-solid fa-arrow-left mr-1"></i> กลับ
-        </button>
-      </div>
-      <div id="leaderboard-list" class="space-y-2 overflow-y-auto custom-scroll flex-1 pr-1"></div>
-    </div>
-  </div>
-
-  <!-- ================= ACHIEVEMENTS ================= -->
-  <div id="screen-achievements" class="screen">
-    <div class="glass rounded-3xl p-6 w-full max-w-xl max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-2xl font-bold flex items-center gap-2 text-white">
-          <i class="fa-solid fa-medal text-violet-400"></i> เหรียญรางวัล (Achievements)
-        </h2>
-        <button data-goto="screen-menu" class="btn-secondary px-3 py-1.5 rounded-xl text-sm">
-          <i class="fa-solid fa-arrow-left mr-1"></i> กลับ
-        </button>
-      </div>
-      <div id="achievements-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto custom-scroll flex-1 pr-1"></div>
-    </div>
-  </div>
-
-  <!-- ================= TEACHER MODE ================= -->
-  <div id="screen-teacher" class="screen">
-    <div class="glass rounded-3xl p-5 sm:p-6 w-full max-w-4xl max-h-[92vh] flex flex-col">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-2xl font-bold flex items-center gap-2 text-white">
-            <i class="fa-solid fa-chalkboard-user text-rose-400"></i> Teacher Mode
-          </h2>
-          <p class="text-xs text-slate-300">จัดการคลังคำถามวิชากฎหมายมหาชนเบื้องต้น (บันทึกใน LocalStorage) • ทั้งหมด <span id="teacher-count" class="text-cyan-300 font-bold">0</span> ข้อ</p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="btn-export-json" class="btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-300">
-            <i class="fa-solid fa-download mr-1"></i> Export JSON
-          </button>
-          <label class="btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-300 cursor-pointer">
-            <i class="fa-solid fa-upload mr-1"></i> Import JSON
-            <input id="input-import-json" type="file" accept=".json" class="hidden">
-          </label>
-          <button id="btn-reset-questions" class="btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-300">
-            <i class="fa-solid fa-rotate mr-1"></i> คืนค่าเริ่มต้น 80 ข้อ
-          </button>
-          <button data-goto="screen-menu" class="btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold">
-            <i class="fa-solid fa-arrow-left mr-1"></i> กลับ
-          </button>
-        </div>
-      </div>
-
-      <!-- Add / Edit Form -->
-      <form id="teacher-form" class="glass-light p-4 rounded-2xl mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
-        <input type="hidden" id="tf-index" value="-1">
-        <div class="sm:col-span-2">
-          <input id="tf-question" required type="text" placeholder="คำถาม..." class="w-full bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-        </div>
-        <input id="tf-opt0" required type="text" placeholder="ตัวเลือก ก" class="bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-        <input id="tf-opt1" required type="text" placeholder="ตัวเลือก ข" class="bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-        <input id="tf-opt2" required type="text" placeholder="ตัวเลือก ค" class="bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-        <input id="tf-opt3" required type="text" placeholder="ตัวเลือก ง" class="bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-        <select id="tf-answer" class="bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white">
-          <option value="0">เฉลย: ตัวเลือก ก</option>
-          <option value="1">เฉลย: ตัวเลือก ข</option>
-          <option value="2">เฉลย: ตัวเลือก ค</option>
-          <option value="3">เฉลย: ตัวเลือก ง</option>
+      <div style="text-align:left; background:#1e293b; padding:12px; border-radius:12px; margin-bottom:16px;">
+        <label>คำถามใหม่:</label>
+        <input type="text" id="t-q" placeholder="เช่น กฎหมายมหาชนคืออะไร?" />
+        <label>ตัวเลือก (A, B, C, D):</label>
+        <input type="text" id="t-opt0" placeholder="ตัวเลือก A" />
+        <input type="text" id="t-opt1" placeholder="ตัวเลือก B" />
+        <input type="text" id="t-opt2" placeholder="ตัวเลือก C" />
+        <input type="text" id="t-opt3" placeholder="ตัวเลือก D" />
+        <label>ข้อที่ถูกต้อง:</label>
+        <select id="t-ans">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
         </select>
-        <select id="tf-diff" class="bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white">
-          <option value="easy">ระดับ: ง่าย</option>
-          <option value="medium">ระดับ: ปานกลาง</option>
-          <option value="hard">ระดับ: ยาก</option>
-        </select>
-        <div class="sm:col-span-2 flex gap-2">
-          <input id="tf-exp" required type="text" placeholder="คำอธิบายเฉลย..." class="flex-1 bg-slate-900/80 border border-slate-600 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
-          <button type="submit" id="tf-submit-btn" class="btn-primary px-5 py-2 rounded-xl font-bold text-white whitespace-nowrap">
-            <i class="fa-solid fa-plus mr-1"></i> บันทึกคำถาม
-          </button>
-          <button type="button" id="tf-cancel-btn" class="hidden btn-secondary px-3 py-2 rounded-xl text-xs">ยกเลิก</button>
-        </div>
-      </form>
-
-      <!-- Question List -->
-      <div class="mb-2 flex items-center gap-2">
-        <input id="teacher-search" type="text" placeholder="ค้นหาคำถาม..." class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-cyan-400">
+        <label>คำอธิบายเฉลย:</label>
+        <input type="text" id="t-exp" placeholder="คำอธิบายสั้นๆ เมื่อนักเรียนตอบ" />
+        <button class="success" onclick="addQuestion()" style="width:100%; margin:0;">➕ เพิ่มคำถาม</button>
       </div>
-      <div id="teacher-list" class="space-y-2 overflow-y-auto custom-scroll flex-1 pr-1 text-sm"></div>
+
+      <div style="text-align:left; background:#1e293b; padding:12px; border-radius:12px; margin-bottom:16px;">
+        <label>เปลี่ยนรหัสผ่าน Teacher Mode:</label>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="new-teacher-pin" placeholder="ตั้งรหัสผ่านใหม่" style="margin:0;" />
+          <button onclick="changeTeacherPin()" style="margin:0; white-space:nowrap;">บันทึกรหัส</button>
+        </div>
+      </div>
+
+      <h3 style="text-align:left; margin:8px 0;">รายการคำถามทั้งหมด (<span id="q-count">0</span> ข้อ)</h3>
+      <div id="question-list" style="max-height:220px; overflow-y:auto; margin-bottom:12px;"></div>
+
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <button class="danger small" onclick="resetQuestions()">รีเซ็ตเป็นค่าเริ่มต้น</button>
+        <button class="secondary" onclick="showScreen('menu-screen')">ปิดและกลับหน้าหลัก</button>
+      </div>
     </div>
   </div>
 
-<script>
-/* ============================================================================
-   1. AUDIO MANAGER (Web Audio API - No external sound URLs)
-   ============================================================================ */
-class SoundManager {
-  constructor() {
-    this.enabled = localStorage.getItem('plr_sound') !== 'false';
-    this.ctx = null;
-  }
-  init() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-  }
-  toggle() {
-    this.enabled = !this.enabled;
-    localStorage.setItem('plr_sound', this.enabled);
-    return this.enabled;
-  }
-  playTone(freq, type = 'sine', duration = 0.12, vol = 0.12, slideTo = null) {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-    gain.gain.setValueAtTime(vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration);
-  }
-  coin() { this.playTone(880, 'sine', 0.1, 0.1, 1320); }
-  jump() { this.playTone(260, 'triangle', 0.16, 0.14, 520); }
-  lane() { this.playTone(320, 'sine', 0.06, 0.07, 420); }
-  powerup() {
-    this.playTone(523, 'sine', 0.12, 0.12, 784);
-    setTimeout(() => this.playTone(784, 'sine', 0.18, 0.12, 1046), 80);
-  }
-  correct() {
-    this.playTone(523, 'triangle', 0.12, 0.14);
-    setTimeout(() => this.playTone(659, 'triangle', 0.12, 0.14), 100);
-    setTimeout(() => this.playTone(784, 'triangle', 0.22, 0.14), 200);
-  }
-  wrong() {
-    this.playTone(220, 'sawtooth', 0.22, 0.12, 140);
-  }
-  crash() {
-    this.playTone(150, 'sawtooth', 0.35, 0.18, 45);
-  }
-}
-const sound = new SoundManager();
-
-/* ============================================================================
-   2. DEFAULT 80 PUBLIC LAW QUESTIONS (ง่าย / ปานกลาง / ยาก)
-   ============================================================================ */
-const DEFAULT_QUESTIONS = [
-  // --- ความหมายและขอบเขตของกฎหมายมหาชน (1-20) ---
-  { q: "กฎหมายมหาชน (Public Law) หมายถึงกฎหมายที่กำหนดความสัมพันธ์ระหว่างใครกับใคร?", o: ["เอกชนกับเอกชน", "รัฐหรือหน่วยงานของรัฐกับเอกชนในฐานะรัฐมีอำนาจเหนือกว่า", "ครอบครัวและมรดก", "บริษัทเอกชนกับลูกจ้าง"], a: 1, d: "easy", e: "กฎหมายมหาชนจัดระเบียบความสัมพันธ์ระหว่างรัฐกับราษฎร โดยรัฐใช้อำนาจมหาชนเพื่อประโยชน์สาธารณะ" },
-  { q: "เป้าหมายสูงสุดของกฎหมายมหาชนคือข้อใด?", o: ["ผลประโยชน์สูงสุดของเอกชน", "กำไรทางธุรกิจ", "ประโยชน์สาธารณะ (Public Interest)", "ความเสมอภาคทางเศรษฐกิจอย่างเดียว"], a: 2, d: "easy", e: "กฎหมายมหาชนมุ่งคุ้มครองและจัดทำประโยชน์สาธารณะเป็นสำคัญ" },
-  { q: "ข้อใดต่อไปนี้เป็นสาขาของกฎหมายมหาชน?", o: ["กฎหมายแพ่งและพาณิชย์", "กฎหมายรัฐธรรมนูญ", "กฎหมายครอบครัว", "กฎหมายมรดก"], a: 1, d: "easy", e: "กฎหมายรัฐธรรมนูญเป็นกฎหมายมหาชนที่สูงสุดของประเทศ" },
-  { q: "ข้อใดไม่ใช่สาขาของกฎหมายมหาชน?", o: ["กฎหมายปกครอง", "กฎหมายอาญา", "กฎหมายการคลังและภาษีอากร", "กฎหมายลักษณะละเมิดทางแพ่ง"], a: 3, d: "easy", e: "กฎหมายลักษณะละเมิดอยู่ในประมวลกฎหมายแพ่งและพาณิชย์ ซึ่งเป็นกฎหมายเอกชน" },
-  { q: "ลักษณะสำคัญของนิติสัมพันธ์ในกฎหมายมหาชนคือข้อใด?", o: ["ความเท่าเทียมกันของคู่กรณี", "ความไม่เท่าเทียมกันโดยรัฐมีอำนาจสั่งการฝ่ายเดียวได้", "การตกลงด้วยสัญญาซื้อขายทั่วไป", "ไม่ต้องอาศัยอำนาจตามกฎหมาย"], a: 1, d: "easy", e: "รัฐสามารถออกคำสั่งหรือบังคับการฝ่ายเดียวได้ตามที่กฎหมายให้อำนาจไว้" },
-  { q: "ทฤษฎี 'ประโยชน์' (Interest Theory) ที่ใช้แบ่งแยกกฎหมายมหาชนกับเอกชน เน้นพิจารณาที่สิ่งใด?", o: ["ตำแหน่งของคู่กรณี", "กฎหมายมุ่งคุ้มครองประโยชน์สาธารณะหรือประโยชน์เอกชน", "ศาลที่มีอำนาจพิจารณาคดี", "อายุของกฎหมาย"], a: 1, d: "medium", e: "หากกฎหมายมุ่งคุ้มครองประโยชน์ส่วนรวมเป็นหลักถือเป็นกฎหมายมหาชน" },
-  { q: "ทฤษฎี 'ฐานะของคู่กรณี' (Subjection Theory) พิจารณาความแตกต่างระหว่างกฎหมายมหาชนและเอกชนจากอะไร?", o: ["ความเท่าเทียมหรือความเหลื่อมล้ำของคู่กรณี", "มูลค่าของทรัพย์สิน", "จำนวนพยานในคดี", "สถานที่เกิดเหตุ"], a: 0, d: "medium", e: "หากรัฐอยู่ในฐานะผู้มีอำนาจเหนือกว่าเอกชน ถือเป็นความสัมพันธ์ทางกฎหมายมหาชน" },
-  { q: "กฎหมายที่วางระเบียบการบริหารราชการแผ่นดินและการจัดทำบริการสาธารณะคือกฎหมายใด?", o: ["กฎหมายแพ่ง", "กฎหมายปกครอง", "กฎหมายระหว่างประเทศแผนกคดีบุคคล", "กฎหมายแรงงาน"], a: 1, d: "easy", e: "กฎหมายปกครองกำกับดูแลองค์กรฝ่ายปกครองและการจัดทำบริการสาธารณะ" },
-  { q: "ศาลใดมีอำนาจพิจารณาคดีพิพาททางปกครองในประเทศไทย?", o: ["ศาลยุติธรรม", "ศาลปกครอง", "ศาลรัฐธรรมนูญ", "ศาลทหาร"], a: 1, d: "easy", e: "ประเทศไทยใช้ระบบศาลคู่ โดยศาลปกครองพิจารณาคดีพิพาททางปกครอง" },
-  { q: "นิติบุคคลมหาชน (Public Juristic Person) เกิดขึ้นได้อย่างไร?", o: ["การจดทะเบียนที่กรมพัฒนาธุรกิจการค้า", "การจัดตั้งโดยกฎหมายมหาชน เช่น รัฐธรรมนูญหรือพระราชบัญญัติ", "การทำสัญญาหุ้นส่วน", "การประกาศในหนังสือพิมพ์ท้องถิ่น"], a: 1, d: "medium", e: "นิติบุคคลมหาชนจัดตั้งขึ้นโดยกฎหมายเพื่อดำเนินภารกิจสาธารณะ" },
-  { q: "ข้อใดคือตัวอย่างของนิติบุคคลมหาชน?", o: ["บริษัท จำกัด (มหาชน)", "องค์การบริหารส่วนจังหวัด (อบจ.)", "ห้างหุ้นส่วนสามัญ", "มูลนิธิเอกชน"], a: 1, d: "easy", e: "องค์กรปกครองส่วนท้องถิ่นเป็นนิติบุคคลมหาชนที่จัดตั้งโดยกฎหมาย" },
-  { q: "หลักเสรีภาพในการแสดงเจตนา (Autonomy of Will) เป็นหลักพื้นฐานของกฎหมายใด?", o: ["กฎหมายมหาชน", "กฎหมายเอกชน", "กฎหมายอาญา", "กฎหมายรัฐธรรมนูญ"], a: 1, d: "medium", e: "กฎหมายเอกชนยึดหลักความสมัครใจ ขณะที่กฎหมายมหาชนยึดหลักความชอบด้วยกฎหมาย" },
-  { q: "ในกฎหมายมหาชน 'เอกชน' มีเสรีภาพอย่างไรเมื่อเทียบกับ 'เจ้าหน้าที่รัฐ'?", o: ["ทำได้ทุกอย่างที่กฎหมายไม่ห้าม", "ทำได้เฉพาะที่กฎหมายอนุญาต", "ต้องขออนุญาตศาลก่อนเสมอ", "ไม่มีสิทธิใดๆ"], a: 0, d: "easy", e: "เอกชนทำได้ทุกอย่างเว้นแต่กฎหมายห้าม แต่รัฐทำได้เฉพาะที่กฎหมายให้อำนาจ" },
-  { q: "ข้อใดคือหลักการที่ว่า 'ไม่มีกฎหมาย ไม่มีอำนาจ'?", o: ["หลักนิติรัฐ", "หลักความชอบด้วยกฎหมายของการกระทำทางปกครอง", "หลักความเสมอภาค", "หลักสุจริต"], a: 1, d: "medium", e: "ฝ่ายปกครองจะกระทำการใดๆ ได้ก็ต่อเมื่อมีกฎหมายให้อำนาจไว้ล่วงหน้าเท่านั้น" },
-  { q: "บริการสาธารณะ (Public Service) หมายถึงกิจกรรมที่มีลักษณะอย่างไร?", o: ["กิจกรรมที่ทำเพื่อหากำไรสูงสุด", "กิจกรรมที่รัฐจัดทำขึ้นเพื่อสนองความต้องการส่วนรวมของประชาชน", "กิจกรรมเฉพาะสมาชิกสโมสร", "กิจกรรมทางการค้าต่างประเทศ"], a: 1, d: "easy", e: "บริการสาธารณะมีเป้าหมายเพื่อประโยชน์ส่วนรวมและต้องดำเนินไปอย่างต่อเนื่อง" },
-  { q: "การเวนคืนอสังหาริมทรัพย์เพื่อสร้างถนน เป็นตัวอย่างของการใช้อำนาจใด?", o: ["อำนาจทางแพ่ง", "อำนาจมหาชน", "อำนาจตุลาการ", "อำนาจจารีตประเพณี"], a: 1, d: "easy", e: "รัฐใช้อำนาจมหาชนเพื่อประโยชน์สาธารณะโดยจ่ายค่าทดแทนที่เป็นธรรม" },
-  { q: "ข้อใดไม่ใช่หลักเกณฑ์สำคัญของบริการสาธารณะ?", o: ["หลักความต่อเนื่อง", "หลักความเสมอภาค", "หลักการปรับปรุงเปลี่ยนแปลงได้", "หลักการแสวงหากำไรสูงสุด"], a: 3, d: "medium", e: "บริการสาธารณะไม่มุ่งแสวงหากำไรสูงสุด แต่มุ่งสนองประโยชน์ส่วนรวม" },
-  { q: "กฎหมายที่กำหนดความผิดและโทษเพื่อรักษาความสงบเรียบร้อยของสังคมคือกฎหมายใด?", o: ["กฎหมายแพ่ง", "กฎหมายอาญา", "กฎหมายวิธีพิจารณาความแพ่ง", "กฎหมายพาณิชย์"], a: 1, d: "easy", e: "กฎหมายอาญาจัดอยู่ในกลุ่มกฎหมายมหาชนเพราะรัฐเป็นผู้ลงโทษผู้กระทำผิด" },
-  { q: "ระบบกฎหมายแบบ Civil Law มีลักษณะเด่นอย่างไร?", o: ["ยึดคำพิพากษาศาลเป็นหลัก", "ยึดลายลักษณ์อักษรและประมวลกฎหมายเป็นหลัก", "ไม่มีรัฐธรรมนูญ", "ใช้ระบบลูกขุนทุกคดี"], a: 1, d: "medium", e: "Civil Law เน้นกฎหมายลายลักษณ์อักษรและการแบ่งแยกกฎหมายมหาชน-เอกชนชัดเจน" },
-  { q: "ประเทศไทยใช้ระบบศาลคู่ (Dual Court System) ซึ่งหมายถึงการแยกศาลใดออกจากกัน?", o: ["ศาลชั้นต้นกับศาลอุทธรณ์", "ศาลยุติธรรมกับศาลปกครอง", "ศาลแพ่งกับศาลอาญา", "ศาลแขวงกับศาลจังหวัด"], a: 1, d: "medium", e: "ระบบศาลคู่แยกคดีเอกชน (ศาลยุติธรรม) ออกจากคดีปกครอง (ศาลปกครอง)" },
-
-  // --- หลักนิติรัฐ (Rule of Law) และหลักนิติธรรม (21-38) ---
-  { q: "หลักนิติรัฐ (Legal State / Rechtsstaat) หมายถึงอะไร?", o: ["รัฐที่ปกครองโดยกษัตริย์เท่านั้น", "รัฐที่ปกครองด้วยกฎหมายและกฎหมายต้องผูกพันรัฐเองด้วย", "รัฐที่มีประชากรมากที่สุด", "รัฐที่ไม่มีศาล"], a: 1, d: "easy", e: "ในนิติรัฐ ผู้ปกครองและผู้ถูกปกครองล้วนอยู่ภายใต้กฎหมายเดียวกัน" },
-  { q: "แนวคิด Rule of Law (หลักนิติธรรม) มีต้นกำเนิดจากประเทศใด?", o: ["ฝรั่งเศส", "เยอรมนี", "อังกฤษ", "ญี่ปุ่น"], a: 2, d: "medium", e: "แนวคิด Rule of Law พัฒนาขึ้นในระบบ Common Law ของประเทศอังกฤษ โดย A.V. Dicey" },
-  { q: "แนวคิด Rechtsstaat (นิติรัฐ) มีต้นกำเนิดจากประเทศใด?", o: ["เยอรมนี", "สหรัฐอเมริกา", "อังกฤษ", "ออสเตรเลีย"], a: 0, d: "hard", e: "Rechtsstaat เป็นแนวคิดของเยอรมนี ส่วน Etat de Droit เป็นของฝรั่งเศส" },
-  { q: "ข้อใดไม่ใช่สาระสำคัญของหลักนิติธรรมตามแนวคิดของ A.V. Dicey?", o: ["ความเป็นใหญ่ของกฎหมาย (Supremacy of Law)", "ความเสมอภาคต่อหน้ากฎหมาย (Equality before the Law)", "สิทธิเสรีภาพเกิดจากคำพิพากษาของศาล", "รัฐธรรมนูญต้องแก้ไขไม่ได้ตลอดกาล"], a: 3, d: "hard", e: "Dicey ไม่ได้กล่าวว่ารัฐธรรมนูญต้องแก้ไขไม่ได้" },
-  { q: "หลักการ 'Nulla poena sine lege' หมายความว่าอย่างไร?", o: ["ไม่มีโทษโดยไม่มีกฎหมาย", "กษัตริย์ไม่ทำผิด", "กฎหมายมีผลย้อนหลังได้เสมอ", "ศาลมีอำนาจออกกฎหมายเองได้"], a: 0, d: "medium", e: "บุคคลจะถูกลงโทษได้ก็ต่อเมื่อมีกฎหมายบัญญัติเป็นความผิดไว้ก่อนกระทำ" },
-  { q: "หลักความเป็นกฎหมายสูงสุดของรัฐธรรมนูญหมายความว่าอย่างไร?", o: ["กฎหมายอื่นใดจะขัดหรือแย้งต่อรัฐธรรมนูญมิได้", "ศาลไม่สามารถวินิจฉัยกฎหมายได้", "ฝ่ายบริหารแก้รัฐธรรมนูญได้เอง", "รัฐธรรมนูญใช้ได้เฉพาะในเมืองหลวง"], a: 0, d: "easy", e: "บทบัญญัติแห่งกฎหมาย กฎ หรือข้อบังคับใดที่ขัดต่อรัฐธรรมนูญเป็นอันใช้บังคับมิได้" },
-  { q: "หลักความเสมอภาคต่อหน้ากฎหมาย (Equality before the Law) หมายถึงอะไร?", o: ["ทุกคนต้องได้เงินเดือนเท่ากัน", "กฎหมายต้องปฏิบัติต่อบุคคลในสถานการณ์เดียวกันอย่างเท่าเทียมกัน", "ห้ามเก็บภาษีคนรวยมากกว่าคนจน", "ทุกคนต้องประกอบอาชีพเดียวกัน"], a: 1, d: "easy", e: "ความเสมอภาคไม่ได้แปลว่าเหมือนกันทุกอย่าง แต่คือปฏิบัติต่อสิ่งที่เหมือนกันอย่างเดียวกัน" },
-  { q: "หลัก 'ไม่มีผลย้อนหลัง' ของกฎหมายที่เป็นโทษ มุ่งคุ้มครองอะไร?", o: ["รายได้ของรัฐ", "ความมั่นคงและสิทธิเสรีภาพของประชาชน", "อำนาจของฝ่ายบริหาร", "ความรวดเร็วของตำรวจ"], a: 1, d: "easy", e: "ป้องกันไม่ให้รัฐลงโทษประชาชนจากการกระทำที่ยังไม่ผิดในขณะกระทำ" },
-  { q: "หลักความพอสมควรแก่เหตุ (Principle of Proportionality) มีองค์ประกอบกี่ประการ?", o: ["2 ประการ", "3 ประการ (เหมาะสม จำเป็น ได้สัดส่วน)", "4 ประการ", "5 ประการ"], a: 1, d: "hard", e: "ได้แก่ ความเหมาะสม (Suitability), ความจำเป็น (Necessity) และความได้สัดส่วนในความหมายแคบ" },
-  { q: "การใช้อำนาจจำกัดสิทธิประชาชนโดย 'ไม่เกินความจำเป็น' สอดคล้องกับหลักใด?", o: ["หลักแบ่งแยกอำนาจ", "หลักความพอสมควรแก่เหตุ", "หลักความรับผิดของรัฐ", "หลักความต่อเนื่อง"], a: 1, d: "medium", e: "มาตรการที่ใช้ต้องกระทบสิทธิประชาชนน้อยที่สุดเท่าที่จำเป็นเพื่อให้บรรลุเป้าหมาย" },
-  { q: "หลัก 'ความชอบด้วยกฎหมายของการกระทำทางปกครอง' มีชื่อเรียกภาษาละตินหรืออังกฤษว่าอย่างไร?", o: ["Principle of Legality", "Rule of Man", "Sovereignty of Parliament", "Lex Talionis"], a: 0, d: "medium", e: "Principle of Legality กำหนดให้ฝ่ายปกครองต้องปฏิบัติตามกฎหมายเสมอ" },
-  { q: "ความเป็นอิสระของผู้พิพากษาและตุลาการ มีความสำคัญต่อหลักนิติรัฐอย่างไร?", o: ["ทำให้ผู้พิพากษาไม่ถูกแทรกแซงจากฝ่ายการเมืองในการตัดสินคดี", "ทำให้ผู้พิพากษาไม่ต้องปฏิบัติตามกฎหมาย", "ทำให้คดีตัดสินได้โดยไม่ต้องมีพยาน", "ลดจำนวนคดีในศาล"], a: 0, d: "easy", e: "ตุลาการต้องเป็นอิสระและพิจารณาพิพากษาคดีตามรัฐธรรมนูญและกฎหมาย" },
-  { q: "หลักการ 'รับฟังความทั้งสองฝ่าย' (Audi alteram partem) เป็นส่วนหนึ่งของหลักใด?", o: ["หลักความเป็นธรรมตามธรรมชาติ (Natural Justice)", "หลักแบ่งแยกอำนาจ", "หลักการคลังสาธารณะ", "หลักอธิปไตย"], a: 0, d: "hard", e: "เป็นหลักสำคัญในการคุ้มครองสิทธิการต่อสู้คดีของประชาชนก่อนมีคำสั่งกระทบสิทธิ" },
-  { q: "ข้อใดคือหลัก 'Nemo judex in causa sua'?", o: ["ห้ามผู้มีส่วนได้เสียเป็นผู้พิพากษาในคดีของตนเอง", "กฎหมายต้องประกาศในราชกิจจานุเบกษา", "ประชาชนมีสิทธิออกเสียงเลือกตั้ง", "รัฐต้องจ่ายค่าทดแทน"], a: 0, d: "hard", e: "เป็นหลักความปราศจากอคติในการพิจารณาคดีหรือออกคำสั่งทางปกครอง" },
-  { q: "หลักความมั่นคงแน่นอนของกฎหมาย (Legal Certainty) ต้องการให้กฎหมายมีลักษณะอย่างไร?", o: ["ชัดเจน คาดหมายได้ และประกาศเผยแพร่อย่างเป็นทางการ", "เปลี่ยนแปลงได้ทุกวัน", "เป็นความลับเฉพาะเจ้าหน้าที่", "เขียนด้วยภาษาต่างประเทศเท่านั้น"], a: 0, d: "medium", e: "เพื่อให้ประชาชนสามารถวางแผนการดำเนินชีวิตและปฏิบัติตามกฎหมายได้อย่างถูกต้อง" },
-  { q: "การที่เจ้าหน้าที่รัฐสามารถใช้ดุลพินิจได้นั้น ต้องอยู่ภายใต้เงื่อนไขใด?", o: ["ทำตามความรู้สึกส่วนตัวได้", "ต้องเป็นไปโดยสุจริต ไม่เลือกปฏิบัติ และอยู่ภายในขอบเขตที่กฎหมายกำหนด", "ไม่ต้องให้เหตุผลใดๆ", "ฟังคำสั่งจากนักการเมืองเท่านั้น"], a: 1, d: "medium", e: "ดุลพินิจทางปกครองไม่ใช่ดุลพินิจตามอำเภอใจ แต่ศาลตรวจสอบได้" },
-  { q: "หลักความเชื่อมั่นอันชอบธรรม (Legitimate Expectation) คุ้มครองใคร?", o: ["ประชาชนที่เชื่อโดยสุจริตในคำมั่นหรือแนวปฏิบัติที่มั่นคงของรัฐ", "ผู้กระทำผิดกฎหมาย", "เจ้าหน้าที่ที่ทุจริต", "เฉพาะชาวต่างชาติ"], a: 0, d: "hard", e: "ป้องกันไม่ให้รัฐกลับคำหรือเปลี่ยนแปลงแนวปฏิบัติกะทันหันจนกระทบสิทธิของเอกชนโดยไม่เป็นธรรม" },
-  { q: "สิทธิในการเข้าถึงข้อมูลข่าวสารของราชการ ช่วยส่งเสริมหลักการใดมากที่สุด?", o: ["ความโปร่งใสและการตรวจสอบอำนาจรัฐ", "การปกปิดความลับของรัฐ", "การรวมศูนย์อำนาจ", "การลดสิทธิประชาชน"], a: 0, d: "easy", e: "ประชาชนที่รู้ข้อมูลข่าวสารสามารถตรวจสอบการทำงานของฝ่ายปกครองได้" },
-
-  // --- การแบ่งแยกอำนาจ และรูปแบบของรัฐ (39-54) ---
-  { q: "นักคิดคนใดที่เป็นผู้เสนอทฤษฎีการแบ่งแยกอำนาจ (Separation of Powers) อย่างชัดเจนในหนังสือ The Spirit of the Laws?", o: ["ฌอง-ฌากส์ รุสโซ", "มองเตสกิเออ (Montesquieu)", "โทมัส ฮอบส์", "อริสโตเติล"], a: 1, d: "easy", e: "มองเตสกิเออเสนอการแยกอำนาจนิติบัญญัติ บริหาร และตุลาการ เพื่อป้องกันการใช้อำนาจเผด็จการ" },
-  { q: "อำนาจอธิปไตย (Sovereignty) แบ่งออกเป็น 3 ฝ่าย ได้แก่ข้อใด?", o: ["ตำรวจ ทหาร ศาล", "นิติบัญญัติ บริหาร ตุลาการ", "นายกรัฐมนตรี รัฐมนตรี ผู้ว่าฯ", "เทศบาล อบจ. อบต."], a: 1, d: "easy", e: "อำนาจอธิปไตยแบ่งเป็น นิติบัญญัติ (ออกกฎหมาย) บริหาร (บังคับใช้) และตุลาการ (วินิจฉัยชี้ขาด)" },
-  { q: "ระบบ 'การตรวจสอบและถ่วงดุล' (Checks and Balances) มีวัตถุประสงค์ใด?", o: ["ให้ฝ่ายบริหารมีอำนาจสูงสุด", "ป้องกันไม่ให้องค์กรใดใช้อำนาจเกินขอบเขตหรือเบ็ดเสร็จ", "ทำให้กฎหมายผ่านยากที่สุด", "ยกเลิกอำนาจตุลาการ"], a: 1, d: "easy", e: "แต่ละอำนาจสามารถตรวจสอบและคานอำนาจซึ่งกันและกันได้" },
-  { q: "ในระบอบรัฐสภา (Parliamentary System) ฝ่ายบริหารมีความสัมพันธ์กับฝ่ายนิติบัญญัติอย่างไร?", o: ["แยกขาดจากกันโดยสิ้นเชิง", "ฝ่ายบริหารต้องได้รับความไว้วางใจจากรัฐสภา", "นายกรัฐมนตรีมาจากการเลือกตั้งโดยตรงของประชาชน", "รัฐสภายุบศาลได้"], a: 1, d: "medium", e: "ในระบบรัฐสภา คณะรัฐมนตรีรับผิดชอบต่อรัฐสภาและอาจถูกอภิปรายไม่ไว้วางใจได้" },
-  { q: "ในระบอบประธานาธิบดี (Presidential System) ประเทศใดเป็นตัวอย่างที่ชัดเจนที่สุด?", o: ["อังกฤษ", "ญี่ปุ่น", "สหรัฐอเมริกา", "ไทย"], a: 2, d: "easy", e: "สหรัฐอเมริกาใช้ระบบประธานาธิบดีที่แยกอำนาจบริหารและนิติบัญญัติออกจากกันชัดเจน" },
-  { q: "รูปแบบของรัฐ (Form of State) แบ่งตามการใช้อำนาจอธิปไตยได้เป็น 2 แบบ คือข้อใด?", o: ["ราชาธิปไตยกับสาธารณรัฐ", "รัฐเดี่ยวกับรัฐรวม", "เผด็จการกับประชาธิปไตย", "รัฐสภากับประธานาธิบดี"], a: 1, d: "medium", e: "รัฐเดี่ยว (Unitary State) และรัฐรวม (Federal State / สหพันธรัฐ)" },
-  { q: "ประเทศไทยมีรูปแบบของรัฐเป็นแบบใด?", o: ["รัฐรวม (สหพันธรัฐ)", "รัฐเดี่ยว (ราชอาณาจักรอันหนึ่งอันเดียวจะแบ่งแยกมิได้)", "สมาพันธรัฐ", "นครรัฐ"], a: 1, d: "easy", e: "มาตรา 1 ของรัฐธรรมนูญไทยบัญญัติว่า ประเทศไทยเป็นราชอาณาจักรอันหนึ่งอันเดียวจะแบ่งแยกมิได้" },
-  { q: "ข้อใดคือตัวอย่างของ 'รัฐรวม' (Federal State)?", o: ["ไทย", "ฝรั่งเศส", "สหรัฐอเมริกา", "ญี่ปุ่น"], a: 2, d: "easy", e: "สหรัฐอเมริกา เยอรมนี ออสเตรเลีย และมาเลเซีย เป็นตัวอย่างของสหพันธรัฐ" },
-  { q: "องค์ประกอบของ 'รัฐ' ตามกฎหมายมหาชนและกฎหมายระหว่างประเทศประกอบด้วยอะไรบ้าง?", o: ["ดินแดน ประชากร รัฐบาล และอำนาจอธิปไตย", "เงินทุน ทหาร เทคโนโลยี และภาษา", "ศาสนา วัฒนธรรม ดินแดน และกษัตริย์", "พรรคการเมือง รัฐสภา ศาล และตำรวจ"], a: 0, d: "easy", e: "รัฐต้องมี 4 องค์ประกอบหลักคือ ประชากร ดินแดนที่แน่นอน รัฐบาล และอำนาจอธิปไตย" },
-  { q: "การกระจายอำนาจ (Decentralization) แตกต่างจากการแบ่งอำนาจ (Deconcentration) อย่างไร?", o: ["การกระจายอำนาจให้ท้องถิ่นมีอิสระและนิติบุคคลเป็นของตนเอง", "การกระจายอำนาจขึ้นตรงต่อรัฐมนตรีทั้งหมด", "การแบ่งอำนาจทำให้ท้องถิ่นเลือกตั้งผู้ว่าฯ ได้", "ไม่มีความแตกต่างกัน"], a: 1, d: "hard", e: "การกระจายอำนาจก่อให้เกิดองค์กรปกครองส่วนท้องถิ่นที่มีอิสระภายใต้การกำกับดูแล" },
-  { q: "การบริหารราชการแผ่นดินของไทยแบ่งออกเป็น 3 ส่วน ได้แก่ข้อใด?", o: ["ส่วนกลาง ส่วนภูมิภาค และส่วนท้องถิ่น", "ส่วนเหนือ ส่วนกลาง และส่วนใต้", "ส่วนทหาร ส่วนพลเรือน และส่วนศาล", "ส่วนหลวง ส่วนราษฎร์ และส่วนเอกชน"], a: 0, d: "easy", e: "ตาม พ.ร.บ. ระเบียบบริหารราชการแผ่นดิน ได้แก่ ส่วนกลาง ส่วนภูมิภาค และส่วนท้องถิ่น" },
-  { q: "จังหวัดและอำเภอ จัดอยู่ในการบริหารราชการส่วนใดของไทย?", o: ["ส่วนกลาง", "ส่วนภูมิภาค", "ส่วนท้องถิ่น", "องค์กรอิสระ"], a: 1, d: "easy", e: "จังหวัดและอำเภอเป็นส่วนภูมิภาคที่ตั้งขึ้นตามหลักการแบ่งอำนาจ" },
-  { q: "องค์กรใดจัดอยู่ในการบริหารราชการ 'ส่วนท้องถิ่น'?", o: ["กระทรวงมหาดไทย", "กรมการปกครอง", "เทศบาลนคร", "ที่ว่าการอำเภอ"], a: 2, d: "easy", e: "เทศบาล อบจ. อบต. กทม. และเมืองพัทยา เป็นองค์กรปกครองส่วนท้องถิ่น" },
-  { q: "รูปแบบการปกครองแบบ 'ประชาธิปไตยทางอ้อม' (Representative Democracy) หมายถึงอะไร?", o: ["ประชาชนทุกคนมารวมตัวออกกฎหมายเอง", "ประชาชนเลือกตั้งผู้แทนไปใช้อำนาจแทนตน", "ศาลเป็นผู้เลือกผู้แทน", "ไม่มีการเลือกตั้ง"], a: 1, d: "easy", e: "ประชาชนใช้อำนาจผ่านสมาชิกสภาผู้แทนราษฎรที่ตนเลือกตั้ง" },
-  { q: "การออกเสียงประชามติ (Referendum) เป็นตัวอย่างของการใช้ประชาธิปไตยแบบใด?", o: ["ประชาธิปไตยทางตรง", "ประชาธิปไตยทางอ้อม", "คณาธิปไตย", "เทวาธิปไตย"], a: 0, d: "medium", e: "ประชาชนมีสิทธิออกเสียงตัดสินใจในประเด็นสำคัญของประเทศโดยตรง" },
-  { q: "คำกล่าวว่า 'อำนาจอธิปไตยเป็นของปวงชนชาวไทย' สอดคล้องกับทฤษฎีใด?", o: ["ทฤษฎีเทวสิทธิ์", "ทฤษฎีอำนาจอธิปไตยเป็นของปวงชน", "ทฤษฎีเผด็จการเบ็ดเสร็จ", "ทฤษฎีจักรวรรดินิยม"], a: 1, d: "easy", e: "อำนาจสูงสุดในการปกครองประเทศมาจากประชาชนทุกคน" },
-
-  // --- รัฐธรรมนูญ และลำดับศักดิ์ของกฎหมาย (55-68) ---
-  { q: "ข้อใดคือ 'ลำดับศักดิ์ของกฎหมาย' ที่ถูกต้องจากสูงไปต่ำ?", o: ["พ.ร.บ. > รัฐธรรมนูญ > กฎกระทรวง", "รัฐธรรมนูญ > พ.ร.บ. > พ.ร.ฎ. > กฎกระทรวง", "กฎกระทรวง > พ.ร.ฎ. > พ.ร.บ.", "เทศบัญญัติ > พ.ร.บ. > รัฐธรรมนูญ"], a: 1, d: "easy", e: "รัฐธรรมนูญอยู่สูงสุด รองลงมาคือ พ.ร.บ./พ.ร.ก. แล้วจึงเป็นกฎหมายลำดับรองอย่าง พ.ร.ฎ. และกฎกระทรวง" },
-  { q: "องค์กรใดมีหน้าที่พิจารณาร่างกฎหมายว่าขัดหรือแย้งต่อรัฐธรรมนูญหรือไม่?", o: ["ศาลปกครอง", "ศาลรัฐธรรมนูญ", "ศาลฎีกา", "คณะรัฐมนตรี"], a: 1, d: "easy", e: "ศาลรัฐธรรมนูญทำหน้าที่พิทักษ์ความเป็นกฎหมายสูงสุดของรัฐธรรมนูญ" },
-  { q: "พระราชกำหนด (พ.ร.ก.) ออกโดยองค์กรใด และในกรณีใด?", o: ["รัฐสภา ในเวลาปกติ", "คณะรัฐมนตรี ในกรณีฉุกเฉินที่มีความจำเป็นรีบด่วน", "ศาลรัฐธรรมนูญ ในคดีเลือกตั้ง", "อบจ. ในท้องถิ่น"], a: 1, d: "medium", e: "พ.ร.ก. ออกโดยฝ่ายบริหารในสถานการณ์ฉุกเฉิน และต้องเสนอต่อรัฐสภาเพื่ออนุมัติในภายหลัง" },
-  { q: "พระราชบัญญัติ (พ.ร.บ.) ตราขึ้นโดยองค์กรใดเป็นหลัก?", o: ["ฝ่ายนิติบัญญัติ (รัฐสภา)", "ฝ่ายตุลาการ", "เทศบาล", "กรมตำรวจ"], a: 0, d: "easy", e: "รัฐสภาเป็นผู้พิจารณาร่างและให้ความเห็นชอบพระราชบัญญัติ" },
-  { q: "รัฐธรรมนูญฉบับใดที่ได้รับการยกย่องว่าเป็น 'รัฐธรรมนูญฉบับประชาชน' ของไทย?", o: ["พ.ศ. 2475", "พ.ศ. 2517", "พ.ศ. 2540", "พ.ศ. 2557"], a: 2, d: "easy", e: "รัฐธรรมนูญ พ.ศ. 2540 ร่างขึ้นโดย ส.ส.ร. และเน้นสิทธิเสรีภาพประชาชนอย่างกว้างขวาง" },
-  { q: "หลักการ 'รัฐธรรมนูญแก้ไขได้ยาก' (Rigid Constitution) มีข้อดีอย่างไร?", o: ["ทำให้รัฐธรรมนูญมีเสถียรภาพ ไม่ถูกเปลี่ยนแปลงตามอำเภอใจของฝ่ายการเมือง", "ทำให้ไม่มีใครอ่านรัฐธรรมนูญ", "ทำให้ประเทศไม่ต้องมีกฎหมายอื่น", "ทำให้ศาลไม่มีงานทำ"], a: 0, d: "medium", e: "กระบวนการแก้ไขที่เข้มงวดช่วยปกป้องกติกาสูงสุดของประเทศ" },
-  { q: "ประเทศอังกฤษมีลักษณะรัฐธรรมนูญแบบใด?", o: ["ลายลักษณ์อักษรฉบับเดียว", "ไม่เป็นลายลักษณ์อักษร (จารีตประเพณีและกฎหมายหลายฉบับรวมกัน)", "ไม่มีกฎหมายใดๆ", "แก้ไขไม่ได้ตลอดกาล"], a: 1, d: "medium", e: "อังกฤษมี Uncodified Constitution ที่อาศัยจารีตประเพณีและ พ.ร.บ. สำคัญหลายฉบับ" },
-  { q: "พระราชกฤษฎีกา (พ.ร.ฎ.) เป็นกฎหมายที่ออกโดยอำนาจของฝ่ายใด?", o: ["ฝ่ายบริหาร", "ฝ่ายตุลาการ", "องค์กรปกครองส่วนท้องถิ่น", "เอกชน"], a: 0, d: "easy", e: "พ.ร.ฎ. เป็นกฎหมายลำดับรองที่พระมหากษัตริย์ทรงตราขึ้นตามคำแนะนำของคณะรัฐมนตรี" },
-  { q: "ข้อใดคือตัวอย่างของ 'กฎหมายท้องถิ่น'?", o: ["พระราชบัญญัติ", "พระราชกำหนด", "ข้อบัญญัติกรุงเทพมหานคร / เทศบัญญัติ", "รัฐธรรมนูญ"], a: 2, d: "easy", e: "ออกโดยองค์กรปกครองส่วนท้องถิ่นเพื่อบังคับใช้เฉพาะในเขตพื้นที่ของตน" },
-  { q: "สิทธิในการชุมนุมโดยสงบและปราศจากอาวุธ จัดเป็นสิทธิประเภทใด?", o: ["สิทธิทางการเมืองและเสรีภาพตามรัฐธรรมนูญ", "สิทธิทางแพ่งเรื่องมรดก", "สิทธิการค้าต่างประเทศ", "สิทธิของนิติบุคคลต่างด้าว"], a: 0, d: "easy", e: "เป็นเสรีภาพขั้นพื้นฐานที่รัฐธรรมนูญรับรองภายใต้ขอบเขตของกฎหมาย" },
-  { q: "หน้าที่ของรัฐในการจัดให้มีการศึกษาขั้นพื้นฐาน สอดคล้องกับสิทธิใดของประชาชน?", o: ["สิทธิทางเศรษฐกิจและสังคม", "สิทธิในการลงโทษอาญา", "สิทธิทางการทหาร", "สิทธิในการเวนคืนที่ดิน"], a: 0, d: "medium", e: "เป็นสิทธิเชิงบวก (Positive Right) ที่รัฐต้องจัดทำบริการเพื่อส่งเสริมคุณภาพชีวิต" },
-  { q: "องค์กรอิสระตามรัฐธรรมนูญ เช่น กกต. และ ป.ป.ช. มีไว้เพื่อวัตถุประสงค์ใด?", o: ["ช่วยพรรคการเมืองหาเสียง", "ตรวจสอบและควบคุมการใช้อำนาจรัฐอย่างเป็นกลาง", "แทนที่ศาลยุติธรรมทั้งหมด", "เก็บภาษีเงินได้บุคคลธรรมดา"], a: 1, d: "easy", e: "องค์กรอิสระทำหน้าที่ตรวจสอบการเลือกตั้ง การทุจริต และคุ้มครองสิทธิประชาชน" },
-  { q: "เมื่อ พ.ร.บ. ขัดแย้งกับกฎกระทรวง ต้องบังคับใช้กฎหมายใด?", o: ["กฎกระทรวง", "พ.ร.บ.", "เลือกใช้ตามความพอใจ", "ยกเลิกทั้งสองฉบับ"], a: 1, d: "easy", e: "กฎหมายที่มีศักดิ์สูงกว่าย่อมมีผลเหนือกว่ากฎหมายที่มีศักดิ์ต่ำกว่า" },
-  { q: "การยุบสภาผู้แทนราษฎร เป็นอำนาจของฝ่ายใดในระบอบรัฐสภา?", o: ["ฝ่ายบริหาร (นายกรัฐมนตรีกราบบังคมทูลฯ)", "ฝ่ายตุลาการ", "ผู้ตรวจการแผ่นดิน", "กกต."], a: 0, d: "medium", e: "เป็นเครื่องมือถ่วงดุลอำนาจของฝ่ายบริหารเมื่อเกิดความขัดแย้งกับรัฐสภา" },
-
-  // --- กฎหมายปกครอง คำสั่งทางปกครอง และความรับผิดของรัฐ (69-80) ---
-  { q: "คำสั่งทางปกครอง (Administrative Order) มีลักษณะสำคัญอย่างไร?", o: ["มีผลบังคับเป็นการทั่วไปเหมือนกฎหมาย", "เป็นการใช้อำนาจฝ่ายเดียวที่มีผลกระทบต่อสิทธิหน้าที่ของบุคคลเฉพาะราย", "เป็นคำพิพากษาของศาล", "เป็นสัญญาซื้อขายที่ดิน"], a: 1, d: "medium", e: "เช่น คำสั่งออกใบอนุญาต คำสั่งเพิกถอนใบอนุญาต หรือคำสั่งรื้อถอนอาคารเฉพาะราย" },
-  { q: "ข้อใดคือตัวอย่างของ 'กฎ' (Rule) ในกฎหมายปกครอง?", o: ["คำสั่งไล่ข้าราชการออก 1 คน", "กฎกระทรวงหรือระเบียบที่มีผลบังคับเป็นการทั่วไป", "ใบสั่งจราจรเฉพาะราย", "คำพิพากษาศาลฎีกา"], a: 1, d: "medium", e: "กฎมีผลบังคับเป็นการทั่วไปโดยไม่มุ่งหมายให้ใช้บังคับแก่กรณีใดหรือบุคคลใดเป็นการเฉพาะ" },
-  { q: "หากประชาชนไม่เห็นด้วยกับคำสั่งทางปกครอง ขั้นตอนแรกตามปกติควรทำอย่างไร?", o: ["ฟ้องศาลฎีกาทันที", "อุทธรณ์คำสั่งต่อเจ้าหน้าที่หรือหน่วยงานที่ออกคำสั่งตามระยะเวลาที่กำหนด", "ไม่ต้องปฏิบัติตามและเพิกเฉย", "ยื่นเรื่องต่อองค์การสหประชาชาติ"], a: 1, d: "medium", e: "กฎหมายปกครองกำหนดให้ต้องแก้ไขเยียวยาความเดือดร้อนภายในฝ่ายปกครองก่อนนำคดีสู่ศาล" },
-  { q: "หากเจ้าหน้าที่รัฐกระทำละเมิดต่อประชาชนในการปฏิบัติหน้าที่ ผู้เสียหายต้องฟ้องใครเป็นจำเลย?", o: ["ฟ้องเจ้าหน้าที่รัฐคนนั้นเป็นส่วนตัวโดยตรง", "ฟ้องหน่วยงานของรัฐต้นสังกัด", "ฟ้องนายกรัฐมนตรีทุกคดี", "ฟ้องศาลไม่ได้"], a: 1, d: "medium", e: "ตาม พ.ร.บ. ความรับผิดทางละเมิดของเจ้าหน้าที่ พ.ศ. 2539 ต้องฟ้องหน่วยงานของรัฐ" },
-  { q: "หน่วยงานของรัฐจะไล่เบี้ยให้เจ้าหน้าที่ชดใช้ค่าสินไหมทดแทนได้ในกรณีใด?", o: ["ทุกกรณีที่ผิดพลาดเล็กน้อย", "เมื่อเจ้าหน้าที่กระทำโดยจงใจหรือประมาทเลินเล่ออย่างร้ายแรง", "เมื่อเจ้าหน้าที่ลาออกแล้ว", "ไม่สามารถไล่เบี้ยได้เลย"], a: 1, d: "hard", e: "เพื่อคุ้มครองเจ้าหน้าที่ที่ปฏิบัติงานโดยสุจริตให้กล้าตัดสินใจ" },
-  { q: "สัญญาทางปกครอง (Administrative Contract) มีลักษณะเด่นอย่างไร?", o: ["คู่สัญญาฝ่ายหนึ่งเป็นหน่วยงานของรัฐและมีวัตถุประสงค์เพื่อจัดทำบริการสาธารณะ", "เป็นสัญญากู้ยืมเงินระหว่างเพื่อน", "ฝ่ายรัฐไม่มีสิทธิแก้ไขหรือเลิกสัญญาเลย", "ไม่ต้องบันทึกเป็นหนังสือ"], a: 0, d: "medium", e: "เช่น สัญญาสัมปทานทางด่วน สัญญาจ้างก่อสร้างสาธารณูปโภค" },
-  { q: "ข้อใดคือความหมายของ 'การกระทำทางปกครองที่ปราศจากเหตุผล'?", o: ["การออกคำสั่งโดยไม่แจ้งเหตุผลข้อเท็จจริงและข้อกฎหมายประกอบตามที่กฎหมายกำหนด", "การออกคำสั่งในวันหยุด", "การออกคำสั่งด้วยกระดาษสีขาว", "การออกคำสั่งผ่านระบบออนไลน์"], a: 0, d: "medium", e: "คำสั่งทางปกครองที่เป็นหนังสือต้องระบุเหตุผลไว้ด้วยเพื่อให้ประชาชนตรวจสอบและอุทธรณ์ได้" },
-  { q: "ผู้ใดสามารถฟ้องคดีต่อศาลปกครองได้?", o: ["เฉพาะข้าราชการ", "ผู้ที่ได้รับความเดือดร้อนหรือเสียหายจากหน่วยงานทางปกครองหรือเจ้าหน้าที่ของรัฐ", "เฉพาะทนายความ", "เฉพาะสมาชิกสภาผู้แทนราษฎร"], a: 1, d: "easy", e: "ประชาชนที่ได้รับผลกระทบโดยตรงหรืออาจได้รับความเดือดร้อนอย่างไม่อาจหลีกเลี่ยงได้" },
-  { q: "หลัก 'การไม่เลือกปฏิบัติโดยไม่เป็นธรรม' ห้ามเจ้าหน้าที่รัฐกระทำสิ่งใด?", o: ["ปฏิบัติต่อบุคคลที่มีข้อเท็จจริงเหมือนกันอย่างแตกต่างกันโดยไม่มีเหตุผลอันสมควร", "จัดทำบริการสาธารณะให้คนยากจน", "ให้ทุนการศึกษาแก่นักเรียนเรียนดี", "ออกกฎหมายภาษีอัตราก้าวหน้า"], a: 0, d: "medium", e: "ความแตกต่างในการปฏิบัติต้องมีเหตุผลอันสมควรและเป็นไปตามกฎหมาย" },
-  { q: "คำว่า 'ราชกิจจานุเบกษา' มีความสำคัญต่อกฎหมายมหาชนอย่างไร?", o: ["เป็นหนังสือพิมพ์บันเทิง", "เป็นเอกสารทางการที่ใช้ประกาศให้กฎหมายมีผลใช้บังคับแก่ประชาชนทั่วไป", "เป็นคู่มือท่องเที่ยว", "เป็นทะเบียนสมรส"], a: 1, d: "easy", e: "กฎหมายทั่วไปจะมีผลใช้บังคับเมื่อได้ประกาศในราชกิจจานุเบกษาแล้ว" },
-  { q: "การเพิกถอนคำสั่งทางปกครองที่ 'ไม่ชอบด้วยกฎหมาย' มุ่งคุ้มครองหลักใด?", o: ["หลักความชอบด้วยกฎหมายของการกระทำทางปกครอง", "หลักความลับของทางราชการ", "หลักการรวมศูนย์อำนาจ", "หลักผลประโยชน์ส่วนบุคคล"], a: 0, d: "hard", e: "เพื่อแก้ไขให้การใช้อำนาจรัฐกลับมาถูกต้องตามกฎหมายและเป็นธรรม" },
-  { q: "ข้อใดคือเป้าหมายสูงสุดของการศึกษากฎหมายมหาชนเบื้องต้น?", o: ["สร้างความเข้าใจเรื่องความสัมพันธ์และสมดุลระหว่าง 'อำนาจรัฐ' กับ 'สิทธิเสรีภาพของประชาชน'", "เรียนรู้วิธีหลีกเลี่ยงภาษี", "เรียนรู้วิธีฟ้องร้องเพื่อนบ้าน", "ท่องจำมาตราทุกมาตราโดยไม่ต้องเข้าใจหลักการ"], a: 0, d: "easy", e: "กฎหมายมหาชนหัวใจสำคัญคือการรักษาสมดุลระหว่างอำนาจรัฐและสิทธิเสรีภาพของพลเมือง" }
-];
-
-/* ============================================================================
-   3. DATA & STORAGE MANAGEMENT
-   ============================================================================ */
-const CHARACTERS = [
-  { id: 'student', name: 'นักศึกษากฎหมาย', desc: 'คล่องตัว สมดุล พร้อมลุยทุกข้อสอบ', color: '#38bdf8', accent: '#0284c7', hat: 'none', icon: 'fa-user-graduate' },
-  { id: 'judge', name: 'ผู้พิพากษาตัวน้อย', desc: 'ทรงเกียรติ สุขุม รักษาความยุติธรรม', color: '#f8fafc', accent: '#f59e0b', hat: 'judge', icon: 'fa-gavel' },
-  { id: 'lawyer', name: 'ทนายความไซเบอร์', desc: 'ทันสมัย ปราดเปรียว แห่งโลกอนาคต', color: '#a855f7', accent: '#22d3ee', hat: 'cyber', icon: 'fa-user-tie' }
-];
-
-const ACHIEVEMENTS_DEF = [
-  { id: 'first_run', name: 'นักวิ่งหน้าใหม่', desc: 'เล่นเกมครบ 1 รอบ', icon: 'fa-shoe-prints', color: 'text-cyan-400' },
-  { id: 'dist_200', name: 'นักวิ่งระยะไกล', desc: 'วิ่งได้ระยะทาง 200 เมตรขึ้นไป', icon: 'fa-route', color: 'text-emerald-400' },
-  { id: 'coins_30', name: 'เศรษฐีเหรียญ', desc: 'เก็บเหรียญครบ 30 เหรียญในรอบเดียว', icon: 'fa-coins', color: 'text-amber-400' },
-  { id: 'quiz_3', name: 'บัณฑิตน้อย', desc: 'ตอบคำถามถูกต้อง 3 ข้อในรอบเดียว', icon: 'fa-graduation-cap', color: 'text-violet-400' },
-  { id: 'quiz_10', name: 'ปราชญ์กฎหมายมหาชน', desc: 'ตอบคำถามถูกสะสมครบ 10 ข้อ', icon: 'fa-scale-balanced', color: 'text-rose-400' },
-  { id: 'score_1000', name: 'ดาวเด่นศาลอนาคต', desc: 'ทำคะแนนได้มากกว่า 1,000 คะแนน', icon: 'fa-trophy', color: 'text-yellow-400' }
-];
-
-function loadQuestions() {
-  try {
-    const saved = localStorage.getItem('plr_questions');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
-}
-let questions = loadQuestions();
-function saveQuestions() {
-  localStorage.setItem('plr_questions', JSON.stringify(questions));
-}
-
-function getSelectedCharId() {
-  return localStorage.getItem('plr_char') || 'student';
-}
-function getHighScore() {
-  return parseInt(localStorage.getItem('plr_highscore') || '0', 10);
-}
-function getTotalCorrect() {
-  return parseInt(localStorage.getItem('plr_total_correct') || '0', 10);
-}
-function getUnlockedAch() {
-  try { return JSON.parse(localStorage.getItem('plr_achievements') || '[]'); } catch (e) { return []; }
-}
-function unlockAchievement(id) {
-  const unlocked = getUnlockedAch();
-  if (!unlocked.includes(id)) {
-    unlocked.push(id);
-    localStorage.setItem('plr_achievements', JSON.stringify(unlocked));
-    const def = ACHIEVEMENTS_DEF.find(a => a.id === id);
-    if (def) showToast(`ปลดล็อกเหรียญรางวัล: ${def.name}!`, 'achievement');
-  }
-}
-function getLeaderboard() {
-  try { return JSON.parse(localStorage.getItem('plr_leaderboard') || '[]'); } catch (e) { return []; }
-}
-function saveLeaderboardEntry(name, score, dist, knowledge) {
-  const list = getLeaderboard();
-  list.push({ name: name || 'ผู้เล่นนิรนาม', score, dist, knowledge, date: new Date().toLocaleDateString('th-TH') });
-  list.sort((a, b) => b.score - a.score);
-  localStorage.setItem('plr_leaderboard', JSON.stringify(list.slice(0, 10)));
-}
-
-/* ============================================================================
-   4. UI & NAVIGATION HELPERS
-   ============================================================================ */
-function showToast(msg, type = 'info') {
-  const container = document.getElementById('toast-container');
-  const el = document.createElement('div');
-  const styles = {
-    info: 'border-cyan-400/50 text-cyan-100',
-    success: 'border-emerald-400/50 text-emerald-100',
-    error: 'border-rose-400/50 text-rose-100',
-    achievement: 'border-amber-400/70 text-amber-200 bg-slate-900/95'
-  };
-  el.className = `glass px-4 py-2.5 rounded-2xl text-sm font-medium border shadow-xl transition-all duration-300 opacity-0 -translate-y-2 ${styles[type] || styles.info}`;
-  el.innerHTML = (type === 'achievement' ? '<i class="fa-solid fa-medal text-amber-400 mr-2"></i>' : '') + msg;
-  container.appendChild(el);
-  requestAnimationFrame(() => {
-    el.classList.remove('opacity-0', '-translate-y-2');
-  });
-  setTimeout(() => {
-    el.classList.add('opacity-0', '-translate-y-2');
-    setTimeout(() => el.remove(), 300);
-  }, 2600);
-}
-
-function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  if (id) {
-    const target = document.getElementById(id);
-    if (target) target.classList.add('active');
-  }
-  if (id === 'screen-char') renderCharacters();
-  if (id === 'screen-leaderboard') renderLeaderboard();
-  if (id === 'screen-achievements') renderAchievements();
-  if (id === 'screen-teacher') renderTeacherList();
-  if (id === 'screen-menu') updateMenuMeta();
-}
-
-function updateMenuMeta() {
-  const char = CHARACTERS.find(c => c.id === getSelectedCharId()) || CHARACTERS[0];
-  document.getElementById('menu-char-name').textContent = char.name;
-  document.getElementById('menu-high-score').textContent = getHighScore().toLocaleString();
-  const sBtn = document.getElementById('btn-sound-menu');
-  sBtn.innerHTML = sound.enabled
-    ? '<i class="fa-solid fa-volume-high text-cyan-300"></i> <span>เสียง: เปิด</span>'
-    : '<i class="fa-solid fa-volume-xmark text-slate-400"></i> <span>เสียง: ปิด</span>';
-  const hudSBtn = document.getElementById('btn-sound-hud');
-  hudSBtn.innerHTML = sound.enabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark text-slate-400"></i>';
-}
-
-function renderCharacters() {
-  const grid = document.getElementById('char-grid');
-  const selected = getSelectedCharId();
-  grid.innerHTML = CHARACTERS.map(c => {
-    const active = c.id === selected;
-    return `
-      <button onclick="selectCharacter('${c.id}')" class="glass-light p-4 rounded-2xl text-center transition border-2 ${active ? 'border-cyan-400 shadow-lg shadow-cyan-500/20 scale-[1.02]' : 'border-transparent hover:border-slate-500'}">
-        <div class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl mb-3" style="background:${c.color}22; color:${c.color}; border:1px solid ${c.color}55">
-          <i class="fa-solid ${c.icon}"></i>
-        </div>
-        <div class="font-bold text-white mb-1">${c.name}</div>
-        <div class="text-xs text-slate-300">${c.desc}</div>
-        ${active ? '<div class="mt-2 inline-block text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/25 text-cyan-300 font-semibold">กำลังเลือก</div>' : ''}
-      </button>
-    `;
-  }).join('');
-}
-
-window.selectCharacter = function(id) {
-  localStorage.setItem('plr_char', id);
-  sound.lane();
-  renderCharacters();
-  buildPlayerMesh(id);
-};
-
-function renderLeaderboard() {
-  const list = getLeaderboard();
-  const container = document.getElementById('leaderboard-list');
-  if (list.length === 0) {
-    container.innerHTML = '<div class="text-center text-slate-400 py-10">ยังไม่มีสถิติผู้เล่น มาเป็นคนแรกกันเลย!</div>';
-    return;
-  }
-  container.innerHTML = list.map((item, idx) => `
-    <div class="glass-light px-4 py-3 rounded-2xl flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${idx === 0 ? 'bg-amber-400 text-slate-950' : idx === 1 ? 'bg-slate-300 text-slate-950' : idx === 2 ? 'bg-orange-400 text-slate-950' : 'bg-slate-700 text-white'}">${idx + 1}</div>
-        <div>
-          <div class="font-semibold text-white text-sm sm:text-base">${escapeHtml(item.name)}</div>
-          <div class="text-[11px] text-slate-400">${item.dist} m • ตอบถูก ${item.knowledge} ข้อ • ${item.date}</div>
-        </div>
-      </div>
-      <div class="font-bold text-cyan-300 text-lg">${item.score.toLocaleString()}</div>
-    </div>
-  `).join('');
-}
-
-function renderAchievements() {
-  const unlocked = getUnlockedAch();
-  const container = document.getElementById('achievements-list');
-  container.innerHTML = ACHIEVEMENTS_DEF.map(a => {
-    const ok = unlocked.includes(a.id);
-    return `
-      <div class="glass-light p-3.5 rounded-2xl flex items-center gap-3 ${ok ? 'border border-amber-400/40' : 'opacity-55'}">
-        <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-slate-900/70 ${ok ? a.color : 'text-slate-500'}">
-          <i class="fa-solid ${a.icon}"></i>
-        </div>
-        <div class="flex-1 min-w-0">
-          <div class="font-bold text-sm text-white flex items-center gap-1.5">
-            ${a.name} ${ok ? '<i class="fa-solid fa-circle-check text-emerald-400 text-xs"></i>' : ''}
-          </div>
-          <div class="text-xs text-slate-300">${a.desc}</div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-}
-
-/* ============================================================================
-   5. TEACHER MODE LOGIC
-   ============================================================================ */
-function renderTeacherList() {
-  document.getElementById('teacher-count').textContent = questions.length;
-  const search = (document.getElementById('teacher-search').value || '').toLowerCase();
-  const container = document.getElementById('teacher-list');
-  const filtered = questions.map((q, i) => ({ q, i })).filter(item =>
-    item.q.q.toLowerCase().includes(search) || (item.q.e || '').toLowerCase().includes(search)
-  );
-  if (filtered.length === 0) {
-    container.innerHTML = '<div class="text-center text-slate-400 py-6">ไม่พบคำถามที่ค้นหา</div>';
-    return;
-  }
-  const diffBadge = {
-    easy: '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">ง่าย</span>',
-    medium: '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">ปานกลาง</span>',
-    hard: '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">ยาก</span>'
-  };
-  container.innerHTML = filtered.map(({ q, i }) => `
-    <div class="glass-light p-3 rounded-xl flex items-start justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="text-xs text-cyan-400 font-bold">#${i + 1}</span>
-          ${diffBadge[q.d] || diffBadge.easy}
-        </div>
-        <div class="text-white font-medium mb-1">${escapeHtml(q.q)}</div>
-        <div class="text-xs text-emerald-300">เฉลย: ${escapeHtml(q.o[q.a])}</div>
-      </div>
-      <div class="flex gap-1.5 shrink-0">
-        <button onclick="editQuestion(${i})" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-cyan-600 text-white text-xs" title="แก้ไข"><i class="fa-solid fa-pen"></i></button>
-        <button onclick="deleteQuestion(${i})" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-rose-600 text-white text-xs" title="ลบ"><i class="fa-solid fa-trash"></i></button>
-      </div>
-    </div>
-  `).join('');
-}
-
-window.editQuestion = function(idx) {
-  const q = questions[idx];
-  document.getElementById('tf-index').value = idx;
-  document.getElementById('tf-question').value = q.q;
-  document.getElementById('tf-opt0').value = q.o[0];
-  document.getElementById('tf-opt1').value = q.o[1];
-  document.getElementById('tf-opt2').value = q.o[2];
-  document.getElementById('tf-opt3').value = q.o[3];
-  document.getElementById('tf-answer').value = q.a;
-  document.getElementById('tf-diff').value = q.d;
-  document.getElementById('tf-exp').value = q.e || '';
-  document.getElementById('tf-submit-btn').innerHTML = '<i class="fa-solid fa-check mr-1"></i> อัปเดต';
-  document.getElementById('tf-cancel-btn').classList.remove('hidden');
-};
-
-window.deleteQuestion = function(idx) {
-  if (questions.length <= 1) {
-    showToast('ต้องมีคำถามอย่างน้อย 1 ข้อในระบบ', 'error');
-    return;
-  }
-  questions.splice(idx, 1);
-  saveQuestions();
-  renderTeacherList();
-  showToast('ลบคำถามเรียบร้อยแล้ว', 'success');
-};
-
-/* ============================================================================
-   6. THREE.JS 3D ENDLESS RUNNER ENGINE
-   ============================================================================ */
-let scene, camera, renderer, playerGroup;
-let playerParts = {};
-const LANE_WIDTH = 2.8;
-const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
-
-let gameState = 'menu'; // menu, playing, paused, quiz, gameover
-let currentLane = 1; // 0 left, 1 mid, 2 right
-let playerY = 0;
-let velocityY = 0;
-const GRAVITY = -32;
-const JUMP_FORCE = 13.5;
-
-let score = 0;
-let coins = 0;
-let distance = 0;
-let level = 1;
-let knowledgeScore = 0;
-let speed = 18;
-let shieldActive = false;
-let magnetTimer = 0;
-let spawnTimer = 0;
-let gateSpawnTimer = 9;
-let animTime = 0;
-let lastFrameTime = performance.now();
-
-let entities = []; // obstacles, coins, gates, powerups
-let buildings = [];
-let roadLines = [];
-
-function initThree() {
-  const container = document.getElementById('game-canvas-container');
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color('#070d21');
-  scene.fog = new THREE.FogExp2('#070d21', 0.016);
-
-  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 180);
-  camera.position.set(0, 6.2, 10.5);
-  camera.lookAt(0, 1.5, -10);
-
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  container.appendChild(renderer.domElement);
-
-  // Lights
-  const ambient = new THREE.AmbientLight('#93c5fd', 0.75);
-  scene.add(ambient);
-
-  const dirLight = new THREE.DirectionalLight('#ffffff', 1.15);
-  dirLight.position.set(12, 22, 14);
-  dirLight.castShadow = true;
-  dirLight.shadow.mapSize.width = 1024;
-  dirLight.shadow.mapSize.height = 1024;
-  scene.add(dirLight);
-
-  const cyanGlow = new THREE.PointLight('#38bdf8', 1.4, 35);
-  cyanGlow.position.set(-8, 6, -5);
-  scene.add(cyanGlow);
-
-  const violetGlow = new THREE.PointLight('#a855f7', 1.4, 35);
-  violetGlow.position.set(8, 6, -5);
-  scene.add(violetGlow);
-
-  // Road
-  const roadGeo = new THREE.PlaneGeometry(11, 200);
-  const roadMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45, metalness: 0.35 });
-  const road = new THREE.Mesh(roadGeo, roadMat);
-  road.rotation.x = -Math.PI / 2;
-  road.position.z = -70;
-  road.receiveShadow = true;
-  scene.add(road);
-
-  // Neon Side Rails
-  const railGeo = new THREE.BoxGeometry(0.28, 0.35, 200);
-  const railMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
-  const leftRail = new THREE.Mesh(railGeo, railMat);
-  leftRail.position.set(-5.2, 0.15, -70);
-  const rightRail = leftRail.clone();
-  rightRail.position.x = 5.2;
-  scene.add(leftRail, rightRail);
-
-  // Lane Divider Dashes
-  const dashGeo = new THREE.PlaneGeometry(0.14, 2.8);
-  const dashMat = new THREE.MeshBasicMaterial({ color: '#64748b' });
-  for (let z = 10; z > -140; z -= 6) {
-    const d1 = new THREE.Mesh(dashGeo, dashMat);
-    d1.rotation.x = -Math.PI / 2;
-    d1.position.set(-LANE_WIDTH / 2, 0.02, z);
-    const d2 = d1.clone();
-    d2.position.x = LANE_WIDTH / 2;
-    scene.add(d1, d2);
-    roadLines.push(d1, d2);
-  }
-
-  // Futuristic Legal City Buildings
-  const bColors = ['#1e293b', '#0f172a', '#172554', '#1e1b4b'];
-  const neonColors = ['#38bdf8', '#a855f7', '#22d3ee', '#f59e0b'];
-  for (let i = 0; i < 36; i++) {
-    const side = i % 2 === 0 ? -1 : 1;
-    const h = 8 + Math.random() * 20;
-    const w = 3.5 + Math.random() * 3.5;
-    const d = 4 + Math.random() * 4;
-    const bGroup = new THREE.Group();
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color: bColors[i % bColors.length], roughness: 0.4, metalness: 0.5 })
-    );
-    mesh.position.y = h / 2;
-    bGroup.add(mesh);
-
-    // Glowing Window Strip
-    const strip = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.08, 0.25, d + 0.08),
-      new THREE.MeshBasicMaterial({ color: neonColors[i % neonColors.length] })
-    );
-    strip.position.y = h - 1.2;
-    bGroup.add(strip);
-
-    bGroup.position.set(side * (9 + Math.random() * 5), 0, 10 - i * 4.2);
-    scene.add(bGroup);
-    buildings.push(bGroup);
-  }
-
-  buildPlayerMesh(getSelectedCharId());
-  window.addEventListener('resize', onResize);
-}
-
-function buildPlayerMesh(charId) {
-  if (playerGroup) scene.remove(playerGroup);
-  const cfg = CHARACTERS.find(c => c.id === charId) || CHARACTERS[0];
-  playerGroup = new THREE.Group();
-
-  // Body
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(0.9, 1.1, 0.65),
-    new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.3, metalness: 0.2 })
-  );
-  body.position.y = 1.15;
-  body.castShadow = true;
-  playerGroup.add(body);
-
-  // Head
-  const head = new THREE.Mesh(
-    new THREE.BoxGeometry(0.75, 0.72, 0.7),
-    new THREE.MeshStandardMaterial({ color: '#fde68a', roughness: 0.5 })
-  );
-  head.position.y = 2.1;
-  head.castShadow = true;
-  playerGroup.add(head);
-
-  // Eyes
-  const eyeMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
-  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.05), eyeMat);
-  eyeL.position.set(-0.18, 2.14, 0.36);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = 0.18;
-  playerGroup.add(eyeL, eyeR);
-
-  // Hat / Accessory
-  if (cfg.hat === 'judge') {
-    const wig = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.32, 0.8), new THREE.MeshStandardMaterial({ color: '#e2e8f0' }));
-    wig.position.y = 2.48;
-    playerGroup.add(wig);
-  } else if (cfg.hat === 'cyber') {
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.16, 0.12), new THREE.MeshBasicMaterial({ color: '#22d3ee' }));
-    visor.position.set(0, 2.16, 0.35);
-    playerGroup.add(visor);
-  } else {
-    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.06), new THREE.MeshBasicMaterial({ color: cfg.accent }));
-    tie.position.set(0, 1.32, 0.34);
-    playerGroup.add(tie);
-  }
-
-  // Legs
-  const legMat = new THREE.MeshStandardMaterial({ color: '#1e293b' });
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.65, 0.35), legMat);
-  legL.position.set(-0.24, 0.35, 0);
-  const legR = legL.clone();
-  legR.position.x = 0.24;
-  playerGroup.add(legL, legR);
-
-  // Arms
-  const armMat = new THREE.MeshStandardMaterial({ color: cfg.accent });
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), armMat);
-  armL.position.set(-0.62, 1.25, 0);
-  const armR = armL.clone();
-  armR.position.x = 0.62;
-  playerGroup.add(armL, armR);
-
-  // Shield Sphere (hidden unless active)
-  const shieldBubble = new THREE.Mesh(
-    new THREE.SphereGeometry(1.55, 20, 20),
-    new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.28, wireframe: false })
-  );
-  shieldBubble.position.y = 1.3;
-  shieldBubble.visible = false;
-  playerGroup.add(shieldBubble);
-
-  playerParts = { legL, legR, armL, armR, shieldBubble };
-  playerGroup.position.set(LANES[currentLane], playerY, 0);
-  scene.add(playerGroup);
-}
-
-function onResize() {
-  if (!camera || !renderer) return;
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-}
-
-/* ============================================================================
-   7. SPAWNING OBSTACLES, COINS, GATES & POWER-UPS
-   ============================================================================ */
-function clearEntities() {
-  entities.forEach(e => scene.remove(e.mesh));
-  entities = [];
-}
-
-function spawnWave() {
-  const lane = Math.floor(Math.random() * 3);
-  const zPos = -95;
-  const r = Math.random();
-
-  if (r < 0.42) {
-    // Obstacle Barrier
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(2.1, 1.25, 0.9),
-      new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#7f1d1d', roughness: 0.35 })
-    );
-    mesh.position.set(LANES[lane], 0.62, zPos);
-    mesh.castShadow = true;
-    scene.add(mesh);
-    entities.push({ type: 'obstacle', mesh, lane });
-  } else if (r < 0.85) {
-    // Row of 3 Coins
-    for (let i = 0; i < 3; i++) {
-      const coin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16),
-        new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#b45309', metalness: 0.8, roughness: 0.2 })
-      );
-      coin.rotation.x = Math.PI / 2;
-      coin.position.set(LANES[lane], 1.15, zPos - i * 2.4);
-      scene.add(coin);
-      entities.push({ type: 'coin', mesh: coin, lane });
-    }
-  } else {
-    // Power-up (Shield or Magnet)
-    const pType = Math.random() < 0.5 ? 'shield' : 'magnet';
-    const mesh = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.65, 0),
-      new THREE.MeshStandardMaterial({
-        color: pType === 'shield' ? '#38bdf8' : '#f472b6',
-        emissive: pType === 'shield' ? '#0284c7' : '#be185d',
-        roughness: 0.2
-      })
-    );
-    mesh.position.set(LANES[lane], 1.35, zPos);
-    scene.add(mesh);
-    entities.push({ type: pType, mesh, lane });
-  }
-}
-
-function spawnKnowledgeGate() {
-  const lane = Math.floor(Math.random() * 3);
-  const group = new THREE.Group();
-  const frameMat = new THREE.MeshBasicMaterial({ color: '#a855f7' });
-  const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 0.25), frameMat);
-  pillarL.position.set(-1.1, 1.6, 0);
-  const pillarR = pillarL.clone();
-  pillarR.position.x = 1.1;
-  const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.28, 0.28), frameMat);
-  topBar.position.set(0, 3.2, 0);
-  const portal = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.0, 3.0),
-    new THREE.MeshBasicMaterial({ color: '#8b5cf6', transparent: true, opacity: 0.45, side: THREE.DoubleSide })
-  );
-  portal.position.set(0, 1.55, 0);
-  group.add(pillarL, pillarR, topBar, portal);
-  group.position.set(LANES[lane], 0, -95);
-  scene.add(group);
-  entities.push({ type: 'gate', mesh: group, lane });
-}
-
-/* ============================================================================
-   8. GAME FLOW & QUIZ SYSTEM
-   ============================================================================ */
-function startGame() {
-  sound.init();
-  clearEntities();
-  score = 0;
-  coins = 0;
-  distance = 0;
-  level = 1;
-  knowledgeScore = 0;
-  speed = 18;
-  currentLane = 1;
-  playerY = 0;
-  velocityY = 0;
-  shieldActive = false;
-  magnetTimer = 0;
-  spawnTimer = 0.5;
-  gateSpawnTimer = 8;
-  playerGroup.rotation.set(0, 0, 0);
-  playerGroup.position.set(0, 0, 0);
-  playerParts.shieldBubble.visible = false;
-
-  gameState = 'playing';
-  showScreen(null);
-  document.getElementById('hud').classList.add('active');
-  updateHUD();
-}
-
-function updateHUD() {
-  document.getElementById('hud-score').textContent = Math.floor(score).toLocaleString();
-  document.getElementById('hud-coins').textContent = coins;
-  document.getElementById('hud-distance').textContent = Math.floor(distance) + ' m';
-  document.getElementById('hud-knowledge').textContent = knowledgeScore;
-  document.getElementById('hud-level').textContent = level;
-
-  const pu = document.getElementById('hud-powerups');
-  let html = '';
-  if (shieldActive) {
-    html += '<div class="glass px-3 py-1 rounded-full text-xs text-cyan-300 border-cyan-400/50 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved"></i> โล่ป้องกันทำงาน</div>';
-  }
-  if (magnetTimer > 0) {
-    html += `<div class="glass px-3 py-1 rounded-full text-xs text-pink-300 border-pink-400/50 flex items-center gap-1.5"><i class="fa-solid fa-magnet"></i> แม่เหล็กดูดเหรียญ (${Math.ceil(magnetTimer)}s)</div>`;
-  }
-  pu.innerHTML = html;
-}
-
-function triggerGameOver() {
-  gameState = 'gameover';
-  sound.crash();
-  document.getElementById('hud').classList.remove('active');
-
-  const finalScore = Math.floor(score);
-  const prevHigh = getHighScore();
-  if (finalScore > prevHigh) {
-    localStorage.setItem('plr_highscore', String(finalScore));
-    document.getElementById('go-subtitle').textContent = '🎉 ยินดีด้วย! คุณทำลายสถิติสูงสุดใหม่';
-  } else {
-    document.getElementById('go-subtitle').textContent = 'คุณชนสิ่งกีดขวาง ลองอีกครั้งเพื่อทำลายสถิติ';
-  }
-
-  // Check Achievements
-  unlockAchievement('first_run');
-  if (distance >= 200) unlockAchievement('dist_200');
-  if (coins >= 30) unlockAchievement('coins_30');
-  if (knowledgeScore >= 3) unlockAchievement('quiz_3');
-  if (finalScore >= 1000) unlockAchievement('score_1000');
-
-  document.getElementById('go-score').textContent = finalScore.toLocaleString();
-  document.getElementById('go-highscore').textContent = getHighScore().toLocaleString();
-  document.getElementById('go-distance').textContent = Math.floor(distance);
-  document.getElementById('go-level').textContent = level;
-  document.getElementById('go-coins').textContent = coins;
-  document.getElementById('go-knowledge').textContent = knowledgeScore;
-
-  showScreen('screen-gameover');
-}
-
-// QUIZ
-let quizTimerInterval = null;
-let quizTimeLeft = 20;
-let activeQuiz = null;
-
-function openQuiz() {
-  gameState = 'quiz';
-  const q = questions[Math.floor(Math.random() * questions.length)];
-  activeQuiz = q;
-  quizTimeLeft = 20;
-
-  document.getElementById('quiz-question').textContent = q.q;
-  const diffEl = document.getElementById('quiz-difficulty');
-  if (q.d === 'easy') {
-    diffEl.textContent = 'ระดับ: ง่าย';
-    diffEl.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
-  } else if (q.d === 'medium') {
-    diffEl.textContent = 'ระดับ: ปานกลาง';
-    diffEl.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30';
-  } else {
-    diffEl.textContent = 'ระดับ: ยาก';
-    diffEl.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/30';
-  }
-
-  const optsEl = document.getElementById('quiz-options');
-  const labels = ['ก', 'ข', 'ค', 'ง'];
-  optsEl.innerHTML = q.o.map((opt, idx) => `
-    <button onclick="answerQuiz(${idx})" class="quiz-opt w-full text-left glass-light hover:bg-slate-700/80 border border-slate-600/60 hover:border-cyan-400/70 px-4 py-3 rounded-2xl text-sm sm:text-base text-white transition flex items-center gap-3">
-      <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-cyan-300 shrink-0">${labels[idx]}</span>
-      <span>${escapeHtml(opt)}</span>
-    </button>
-  `).join('');
-
-  document.getElementById('quiz-feedback').classList.add('hidden');
-  document.getElementById('btn-quiz-continue').classList.add('hidden');
-  document.getElementById('quiz-timer').textContent = quizTimeLeft;
-  document.getElementById('quiz-timer-bar').style.width = '100%';
-
-  showScreen('screen-quiz');
-
-  clearInterval(quizTimerInterval);
-  quizTimerInterval = setInterval(() => {
-    quizTimeLeft--;
-    document.getElementById('quiz-timer').textContent = Math.max(0, quizTimeLeft);
-    document.getElementById('quiz-timer-bar').style.width = (Math.max(0, quizTimeLeft) / 20 * 100) + '%';
-    if (quizTimeLeft <= 0) {
-      clearInterval(quizTimerInterval);
-      answerQuiz(-1);
-    }
-  }, 1000);
-}
-
-window.answerQuiz = function(selectedIdx) {
-  if (!activeQuiz) return;
-  clearInterval(quizTimerInterval);
-  const q = activeQuiz;
-  const isCorrect = selectedIdx === q.a;
-  const buttons = document.querySelectorAll('.quiz-opt');
-  buttons.forEach((b, idx) => {
-    b.disabled = true;
-    if (idx === q.a) b.classList.add('border-emerald-400', 'bg-emerald-500/25');
-    else if (idx === selectedIdx && !isCorrect) b.classList.add('border-rose-400', 'bg-rose-500/25');
-  });
-
-  const fb = document.getElementById('quiz-feedback');
-  fb.classList.remove('hidden');
-  if (isCorrect) {
-    sound.correct();
-    knowledgeScore++;
-    score += 150;
-    coins += 5;
-    const total = getTotalCorrect() + 1;
-    localStorage.setItem('plr_total_correct', String(total));
-    if (total >= 10) unlockAchievement('quiz_10');
-    fb.className = 'rounded-2xl p-4 mb-4 text-sm border border-emerald-400/50 bg-emerald-500/15 text-emerald-100';
-    fb.innerHTML = `<div class="font-bold text-emerald-300 mb-1"><i class="fa-solid fa-circle-check mr-1"></i> ตอบถูกต้อง! รับ +150 คะแนน และ +5 เหรียญ</div><div>${escapeHtml(q.e || '')}</div>`;
-  } else {
-    sound.wrong();
-    fb.className = 'rounded-2xl p-4 mb-4 text-sm border border-rose-400/50 bg-rose-500/15 text-rose-100';
-    fb.innerHTML = `<div class="font-bold text-rose-300 mb-1"><i class="fa-solid fa-circle-xmark mr-1"></i> ${selectedIdx === -1 ? 'หมดเวลา!' : 'ยังไม่ถูกต้อง'} เฉลยคือ: ${escapeHtml(q.o[q.a])}</div><div>${escapeHtml(q.e || '')}</div>`;
-  }
-
-  activeQuiz = null;
-  document.getElementById('btn-quiz-continue').classList.remove('hidden');
-  updateHUD();
-};
-
-/* ============================================================================
-   9. MAIN ANIMATION LOOP
-   ============================================================================ */
-function animate() {
-  requestAnimationFrame(animate);
-  const now = performance.now();
-  const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
-  lastFrameTime = now;
-
-  if (gameState === 'playing') {
-    animTime += dt * (speed / 12);
-    distance += speed * dt * 0.5;
-    score += speed * dt * 0.6;
-    level = 1 + Math.floor(distance / 120);
-    speed = Math.min(36, 18 + (level - 1) * 1.8);
-
-    // Move Player Smoothly Between Lanes
-    const targetX = LANES[currentLane];
-    playerGroup.position.x += (targetX - playerGroup.position.x) * Math.min(1, dt * 14);
-
-    // Jump Physics
-    velocityY += GRAVITY * dt;
-    playerY += velocityY * dt;
-    if (playerY <= 0) {
-      playerY = 0;
-      velocityY = 0;
-    }
-    playerGroup.position.y = playerY;
-
-    // Running Animation
-    if (playerY === 0) {
-      playerParts.legL.rotation.x = Math.sin(animTime * 2) * 0.65;
-      playerParts.legR.rotation.x = -Math.sin(animTime * 2) * 0.65;
-      playerParts.armL.rotation.x = -Math.sin(animTime * 2) * 0.55;
-      playerParts.armR.rotation.x = Math.sin(animTime * 2) * 0.55;
+  <script>
+    // ====== ระบบรหัสผ่าน Teacher Mode ======
+    function getTeacherPassword() {
+      return localStorage.getItem('teacher_pin') || '1234';
     }
 
-    // Power-up Timers
-    if (magnetTimer > 0) magnetTimer -= dt;
-    playerParts.shieldBubble.visible = shieldActive;
-
-    // Scroll Road & Buildings
-    roadLines.forEach(d => {
-      d.position.z += speed * dt;
-      if (d.position.z > 15) d.position.z -= 150;
-    });
-    buildings.forEach(b => {
-      b.position.z += speed * dt;
-      if (b.position.z > 18) b.position.z -= 150;
-    });
-
-    // Spawners
-    spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      spawnWave();
-      spawnTimer = Math.max(0.65, 1.35 - level * 0.06);
-    }
-    gateSpawnTimer -= dt;
-    if (gateSpawnTimer <= 0) {
-      spawnKnowledgeGate();
-      gateSpawnTimer = 10 + Math.random() * 4;
+    function openTeacherPinModal() {
+      const modal = document.getElementById('teacher-pin-modal');
+      const input = document.getElementById('teacher-pin-input');
+      const error = document.getElementById('teacher-pin-error');
+      modal.classList.add('active');
+      input.value = '';
+      error.style.display = 'none';
+      setTimeout(() => input.focus(), 100);
     }
 
-    // Update & Collide Entities
-    for (let i = entities.length - 1; i >= 0; i--) {
-      const e = entities[i];
-      e.mesh.position.z += speed * dt;
+    function closeTeacherPinModal() {
+      document.getElementById('teacher-pin-modal').classList.remove('active');
+    }
 
-      if (e.type === 'coin') {
-        e.mesh.rotation.z += dt * 4;
-        if (magnetTimer > 0 && e.mesh.position.z > -16 && e.mesh.position.z < 2) {
-          e.mesh.position.x += (playerGroup.position.x - e.mesh.position.x) * dt * 10;
-        }
-      } else if (e.type === 'shield' || e.type === 'magnet') {
-        e.mesh.rotation.y += dt * 3;
+    function verifyTeacherPin() {
+      const input = document.getElementById('teacher-pin-input').value;
+      const error = document.getElementById('teacher-pin-error');
+      if (input === getTeacherPassword()) {
+        closeTeacherPinModal();
+        openTeacherMode();
+      } else {
+        error.style.display = 'block';
       }
+    }
 
-      const dx = Math.abs(e.mesh.position.x - playerGroup.position.x);
-      const dz = Math.abs(e.mesh.position.z - playerGroup.position.z);
+    document.getElementById('teacher-pin-input').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') verifyTeacherPin();
+    });
 
-      if (dx < 1.15 && dz < 1.15) {
-        if (e.type === 'coin') {
-          sound.coin();
-          coins++;
-          score += 15;
-          scene.remove(e.mesh);
-          entities.splice(i, 1);
-          continue;
-        } else if (e.type === 'shield') {
-          sound.powerup();
-          shieldActive = true;
-          showToast('ได้รับโล่ป้องกัน!', 'success');
-          scene.remove(e.mesh);
-          entities.splice(i, 1);
-          continue;
-        } else if (e.type === 'magnet') {
-          sound.powerup();
-          magnetTimer = 7;
-          showToast('ได้รับแม่เหล็กดูดเหรียญ 7 วินาที!', 'success');
-          scene.remove(e.mesh);
-          entities.splice(i, 1);
-          continue;
-        } else if (e.type === 'gate') {
-          scene.remove(e.mesh);
-          entities.splice(i, 1);
-          openQuiz();
-          continue;
-        } else if (e.type === 'obstacle') {
-          if (playerY < 1.05) {
-            if (shieldActive) {
-              shieldActive = false;
-              sound.crash();
-              showToast('โล่ป้องกันช่วยคุณไว้!', 'info');
-              scene.remove(e.mesh);
-              entities.splice(i, 1);
-              continue;
-            } else {
-              triggerGameOver();
-              break;
-            }
+    function changeTeacherPin() {
+      const newPin = document.getElementById('new-teacher-pin').value.trim();
+      if (!newPin) return alert('กรุณากรอกรหัสผ่านใหม่');
+      localStorage.setItem('teacher_pin', newPin);
+      document.getElementById('new-teacher-pin').value = '';
+      alert('เปลี่ยนรหัสผ่านสำเร็จ! (รหัสใหม่ของคุณถูกบันทึกในเบราว์เซอร์นี้แล้ว)');
+    }
+
+    // ====== คลังคำถามเริ่มต้น ======
+    const DEFAULT_QUESTIONS = [
+      {
+        q: "ข้อใดคือลักษณะสำคัญที่สุดของกฎหมายมหาชน?",
+        options: ["กำหนดความสัมพันธ์ระหว่างเอกชนด้วยกัน", "รัฐมีฐานะเหนือกว่าเอกชนเพื่อประโยชน์สาธารณะ", "เน้นเสรีภาพในการทำสัญญาเป็นหลัก", "ไม่มีบทลงโทษทางกฎหมาย"],
+        ans: 1,
+        exp: "กฎหมายมหาชนกำหนดความสัมพันธ์ระหว่างรัฐกับเอกชน โดยรัฐมีอำนาจมหาชนเหนือกว่าเพื่อจัดทำบริการสาธารณะ"
+      },
+      {
+        q: "หลักการที่ว่า 'รัฐและเจ้าหน้าที่ของรัฐต้องกระทำการภายใต้กฎหมาย' เรียกว่าหลักอะไร?",
+        options: ["หลักความเสมอภาค", "หลักนิติรัฐ (Rule of Law)", "หลักสุจริต", "หลักความมั่นคงแห่งนิติฐานะ"],
+        ans: 1,
+        exp: "หลักนิติรัฐ คือ การที่รัฐต้องผูกพันและใช้อำนาจตามที่กฎหมายให้อำนาจไว้เท่านั้น"
+      },
+      {
+        q: "ตามหลักการแบ่งแยกอำนาจ (Separation of Powers) อำนาจอธิปไตยแบ่งออกเป็น 3 ฝ่าย ได้แก่ข้อใด?",
+        options: ["นิติบัญญัติ บริหาร ตุลาการ", "ส่วนกลาง ส่วนภูมิภาค ส่วนท้องถิ่น", "รัฐสภา คณะรัฐมนตรี กองทัพ", "ศาลฎีกา ศาลปกครอง ศาลรัฐธรรมนูญ"],
+        ans: 0,
+        exp: "มงเตสกิเออเสนอการแบ่งแยกอำนาจเป็น นิติบัญญัติ บริหาร และตุลาการ เพื่อถ่วงดุลอำนาจ"
+      },
+      {
+        q: "ข้อใดจัดเป็นกฎหมายมหาชน?",
+        options: ["กฎหมายแพ่งและพาณิชย์", "กฎหมายครอบครัว", "กฎหมายรัฐธรรมนูญและกฎหมายปกครอง", "กฎหมายมรดก"],
+        ans: 2,
+        exp: "กฎหมายรัฐธรรมนูญและกฎหมายปกครองเป็นกฎหมายมหาชนที่วางโครงสร้างและการใช้อำนาจของรัฐ"
+      },
+      {
+        q: "กฎหมายใดเป็นกฎหมายสูงสุดของประเทศ?",
+        options: ["พระราชบัญญัติ", "พระราชกำหนด", "รัฐธรรมนูญ", "กฎกระทรวง"],
+        ans: 2,
+        exp: "รัฐธรรมนูญเป็นกฎหมายสูงสุด กฎหมายอื่นใดจะขัดหรือแย้งต่อรัฐธรรมนูญไม่ได้"
+      }
+    ];
+
+    let questions = JSON.parse(localStorage.getItem('public_law_questions')) || DEFAULT_QUESTIONS;
+
+    function saveQuestions() {
+      localStorage.setItem('public_law_questions', JSON.stringify(questions));
+    }
+
+    function openTeacherMode() {
+      renderQuestionList();
+      showScreen('teacher-screen');
+    }
+
+    function renderQuestionList() {
+      const list = document.getElementById('question-list');
+      document.getElementById('q-count').innerText = questions.length;
+      list.innerHTML = '';
+      questions.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'q-item';
+        div.innerHTML = `
+          <strong>${idx + 1}. ${item.q}</strong><br>
+          <span style="color:#94a3b8;">เฉลย: ${['A', 'B', 'C', 'D'][item.ans]} (${item.options[item.ans]})</span><br>
+          <button class="danger small" onclick="deleteQuestion(${idx})">ลบ</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function addQuestion() {
+      const q = document.getElementById('t-q').value.trim();
+      const opts = [
+        document.getElementById('t-opt0').value.trim(),
+        document.getElementById('t-opt1').value.trim(),
+        document.getElementById('t-opt2').value.trim(),
+        document.getElementById('t-opt3').value.trim()
+      ];
+      const ans = parseInt(document.getElementById('t-ans').value);
+      const exp = document.getElementById('t-exp').value.trim() || "ไม่มีคำอธิบายเพิ่มเติม";
+
+      if (!q || opts.some(o => !o)) return alert('กรุณากรอกคำถามและตัวเลือกให้ครบทั้ง 4 ข้อ');
+      questions.push({ q, options: opts, ans, exp });
+      saveQuestions();
+      renderQuestionList();
+      ['t-q', 't-opt0', 't-opt1', 't-opt2', 't-opt3', 't-exp'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    function deleteQuestion(idx) {
+      if (questions.length <= 1) return alert('ต้องมีคำถามอย่างน้อย 1 ข้อ');
+      questions.splice(idx, 1);
+      saveQuestions();
+      renderQuestionList();
+    }
+
+    function resetQuestions() {
+      if (confirm('ต้องการรีเซ็ตคำถามทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?')) {
+        questions = [...DEFAULT_QUESTIONS];
+        saveQuestions();
+        renderQuestionList();
+      }
+    }
+
+    // ====== ระบบสลับหน้าจอ ======
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      if (id) document.getElementById(id).classList.add('active');
+    }
+
+    // ====== ระบบเกม 3D (Three.js) ======
+    let scene, camera, renderer, player;
+    let gameRunning = false, gamePaused = false;
+    let lane = 0; // -1, 0, 1
+    let playerY = 0, velY = 0, isJumping = false;
+    let score = 0, coins = 0, correctCount = 0;
+    let highScore = parseInt(localStorage.getItem('public_law_highscore') || '0');
+    document.getElementById('high-score-display').innerText = highScore;
+
+    let objects = []; // obstacles, coins, gates
+    let spawnTimer = 0;
+    let speed = 0.45;
+
+    function init3D() {
+      const container = document.getElementById('game-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      scene.fog = new THREE.Fog(0x0f172a, 15, 60);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 5, 10);
+      camera.lookAt(0, 1, -10);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+      const dirLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+      dirLight.position.set(5, 15, 10);
+      scene.add(dirLight);
+
+      // Road
+      const roadGeo = new THREE.PlaneGeometry(12, 120);
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+      const road = new THREE.Mesh(roadGeo, roadMat);
+      road.rotation.x = -Math.PI / 2;
+      road.position.z = -40;
+      scene.add(road);
+
+      // Lane lines
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      [-2, 2].forEach(x => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 120), lineMat);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(x, 0.02, -40);
+        scene.add(line);
+      });
+
+      // Player
+      const playerGeo = new THREE.BoxGeometry(1.1, 1.6, 1.1);
+      const playerMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });
+      player = new THREE.Mesh(playerGeo, playerMat);
+      player.position.set(0, 0.8, 2);
+      scene.add(player);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      animate();
+    }
+
+    function moveLane(dir) {
+      if (!gameRunning || gamePaused) return;
+      lane = Math.max(-1, Math.min(1, lane + dir));
+    }
+
+    function jump() {
+      if (!gameRunning || gamePaused || isJumping) return;
+      isJumping = true;
+      velY = 0.28;
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') jump();
+    });
+
+    function clearObjects() {
+      objects.forEach(o => scene.remove(o.mesh));
+      objects = [];
+    }
+
+    function startGame() {
+      clearObjects();
+      lane = 0; playerY = 0; velY = 0; isJumping = false;
+      score = 0; coins = 0; correctCount = 0; speed = 0.45; spawnTimer = 0;
+      updateHUD();
+      showScreen(null);
+      document.getElementById('hud').style.display = 'flex';
+      document.getElementById('touch-controls').style.display = 'flex';
+      gameRunning = true;
+      gamePaused = false;
+    }
+
+    function updateHUD() {
+      document.getElementById('score-val').innerText = Math.floor(score);
+      document.getElementById('coin-val').innerText = coins;
+      document.getElementById('correct-val').innerText = correctCount;
+    }
+
+    function spawnRow() {
+      const r = Math.random();
+      const laneX = [-3.5, 0, 3.5];
+
+      if (r < 0.18) {
+        // ประตูคำถามสีฟ้า
+        const geo = new THREE.BoxGeometry(10, 3, 0.4);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.65 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(0, 1.5, -55);
+        scene.add(mesh);
+        objects.push({ type: 'gate', mesh });
+      } else if (r < 0.7) {
+        // สิ่งกีดขวางสีแดง
+        const idx = Math.floor(Math.random() * 3);
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.8, 1.4, 1.2),
+          new THREE.MeshStandardMaterial({ color: 0xf87171 })
+        );
+        mesh.position.set(laneX[idx], 0.7, -55);
+        scene.add(mesh);
+        objects.push({ type: 'obstacle', mesh });
+      } else {
+        // เหรียญสีทอง
+        const idx = Math.floor(Math.random() * 3);
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 0.2, 16),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        );
+        mesh.rotation.x = Math.PI / 2;
+        mesh.position.set(laneX[idx], 1.1, -55);
+        scene.add(mesh);
+        objects.push({ type: 'coin', mesh });
+      }
+    }
+
+    function triggerQuiz() {
+      gamePaused = true;
+      const qData = questions[Math.floor(Math.random() * questions.length)];
+      document.getElementById('quiz-question').innerText = qData.q;
+      document.getElementById('quiz-feedback').innerText = '';
+      document.getElementById('quiz-continue-btn').style.display = 'none';
+
+      const optsDiv = document.getElementById('quiz-options');
+      optsDiv.innerHTML = '';
+      qData.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option';
+        btn.innerText = `${['A', 'B', 'C', 'D'][i]}. ${opt}`;
+        btn.onclick = () => {
+          optsDiv.querySelectorAll('button').forEach(b => b.disabled = true);
+          const fb = document.getElementById('quiz-feedback');
+          if (i === qData.ans) {
+            score += 50; coins += 5; correctCount++;
+            fb.style.color = '#4ade80';
+            fb.innerText = `✅ ถูกต้อง! (+50 คะแนน) ${qData.exp}`;
+          } else {
+            fb.style.color = '#f87171';
+            fb.innerText = `❌ ไม่ถูกต้อง เฉลยคือ ${['A', 'B', 'C', 'D'][qData.ans]}: ${qData.exp}`;
+          }
+          updateHUD();
+          document.getElementById('quiz-continue-btn').style.display = 'inline-block';
+        };
+        optsDiv.appendChild(btn);
+      });
+
+      showScreen('quiz-screen');
+    }
+
+    function resumeAfterQuiz() {
+      showScreen(null);
+      gamePaused = false;
+    }
+
+    function gameOver() {
+      gameRunning = false;
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('touch-controls').style.display = 'none';
+      const finalScore = Math.floor(score);
+      if (finalScore > highScore) {
+        highScore = finalScore;
+        localStorage.setItem('public_law_highscore', highScore);
+        document.getElementById('high-score-display').innerText = highScore;
+      }
+      document.getElementById('final-score').innerText = finalScore;
+      document.getElementById('final-coins').innerText = coins;
+      document.getElementById('final-correct').innerText = correctCount;
+      showScreen('gameover-screen');
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (gameRunning && !gamePaused) {
+        // Player movement
+        const targetX = lane * 3.5;
+        player.position.x += (targetX - player.position.x) * 0.2;
+
+        if (isJumping) {
+          playerY += velY;
+          velY -= 0.015;
+          if (playerY <= 0) {
+            playerY = 0;
+            velY = 0;
+            isJumping = false;
+          }
+        }
+        player.position.y = 0.8 + playerY;
+
+        score += 0.1;
+        speed = Math.min(0.9, 0.45 + score * 0.0005);
+        updateHUD();
+
+        spawnTimer++;
+        if (spawnTimer > Math.max(28, 55 - speed * 20)) {
+          spawnRow();
+          spawnTimer = 0;
+        }
+
+        for (let i = objects.length - 1; i >= 0; i--) {
+          const obj = objects[i];
+          obj.mesh.position.z += speed;
+          if (obj.type === 'coin') obj.mesh.rotation.z += 0.08;
+
+          const dz = Math.abs(obj.mesh.position.z - player.position.z);
+          const dx = Math.abs(obj.mesh.position.x - player.position.x);
+
+          if (obj.type === 'gate' && dz < 0.8) {
+            scene.remove(obj.mesh);
+            objects.splice(i, 1);
+            triggerQuiz();
+            continue;
+          }
+
+          if (obj.type === 'coin' && dz < 1.2 && dx < 1.3) {
+            coins++;
+            score += 10;
+            scene.remove(obj.mesh);
+            objects.splice(i, 1);
+            continue;
+          }
+
+          if (obj.type === 'obstacle' && dz < 1.0 && dx < 1.2 && playerY < 1.0) {
+            gameOver();
+            break;
+          }
+
+          if (obj.mesh.position.z > 10) {
+            scene.remove(obj.mesh);
+            objects.splice(i, 1);
           }
         }
       }
 
-      if (e.mesh.position.z > 14) {
-        scene.remove(e.mesh);
-        entities.splice(i, 1);
-      }
+      renderer.render(scene, camera);
     }
 
-    updateHUD();
-  } else if (gameState === 'menu') {
-    // Gentle idle showcase animation
-    animTime += dt;
-    playerGroup.rotation.y = Math.sin(animTime * 0.6) * 0.35;
-    roadLines.forEach(d => {
-      d.position.z += 6 * dt;
-      if (d.position.z > 15) d.position.z -= 150;
-    });
-    buildings.forEach(b => {
-      b.position.z += 6 * dt;
-      if (b.position.z > 18) b.position.z -= 150;
-    });
-  } else if (gameState === 'gameover') {
-    playerGroup.rotation.y += dt * 4;
-  }
-
-  renderer.render(scene, camera);
-}
-
-/* ============================================================================
-   10. CONTROLS & EVENT LISTENERS
-   ============================================================================ */
-function moveLeft() {
-  if (gameState !== 'playing') return;
-  if (currentLane > 0) {
-    currentLane--;
-    sound.lane();
-  }
-}
-function moveRight() {
-  if (gameState !== 'playing') return;
-  if (currentLane < 2) {
-    currentLane++;
-    sound.lane();
-  }
-}
-function jump() {
-  if (gameState !== 'playing') return;
-  if (playerY === 0) {
-    velocityY = JUMP_FORCE;
-    sound.jump();
-  }
-}
-
-window.addEventListener('keydown', e => {
-  if (gameState !== 'playing') return;
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLeft();
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') moveRight();
-  if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') {
-    e.preventDefault();
-    jump();
-  }
-  if (e.code === 'Escape') {
-    gameState = 'paused';
-    showScreen('screen-pause');
-  }
-});
-
-// Touch Swipe Gestures
-let touchStartX = 0, touchStartY = 0;
-window.addEventListener('touchstart', e => {
-  touchStartX = e.touches[0].clientX;
-  touchStartY = e.touches[0].clientY;
-}, { passive: true });
-window.addEventListener('touchend', e => {
-  if (gameState !== 'playing') return;
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 35) {
-    if (dx > 0) moveRight();
-    else moveLeft();
-  } else if (dy < -35) {
-    jump();
-  }
-}, { passive: true });
-
-// Bind Buttons
-document.addEventListener('DOMContentLoaded', () => {
-  initThree();
-  updateMenuMeta();
-
-  document.querySelectorAll('[data-goto]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sound.lane();
-      showScreen(btn.getAttribute('data-goto'));
-    });
-  });
-
-  document.getElementById('btn-start-game').addEventListener('click', startGame);
-  document.getElementById('btn-play-again').addEventListener('click', startGame);
-  document.getElementById('btn-confirm-char').addEventListener('click', () => showScreen('screen-menu'));
-  document.getElementById('btn-pause').addEventListener('click', () => {
-    if (gameState === 'playing') {
-      gameState = 'paused';
-      showScreen('screen-pause');
-    }
-  });
-  document.getElementById('btn-resume').addEventListener('click', () => {
-    gameState = 'playing';
-    showScreen(null);
-  });
-  document.getElementById('btn-restart-pause').addEventListener('click', startGame);
-  document.getElementById('btn-quit-menu').addEventListener('click', () => {
-    gameState = 'menu';
-    document.getElementById('hud').classList.remove('active');
-    showScreen('screen-menu');
-  });
-
-  document.getElementById('btn-sound-menu').addEventListener('click', () => { sound.toggle(); updateMenuMeta(); });
-  document.getElementById('btn-sound-hud').addEventListener('click', () => { sound.toggle(); updateMenuMeta(); });
-
-  document.getElementById('ctrl-left').addEventListener('click', moveLeft);
-  document.getElementById('ctrl-right').addEventListener('click', moveRight);
-  document.getElementById('ctrl-jump').addEventListener('click', jump);
-
-  document.getElementById('btn-quiz-continue').addEventListener('click', () => {
-    gameState = 'playing';
-    showScreen(null);
-  });
-
-  document.getElementById('btn-save-score').addEventListener('click', () => {
-    const name = document.getElementById('go-player-name').value.trim();
-    saveLeaderboardEntry(name, Math.floor(score), Math.floor(distance), knowledgeScore);
-    showToast('บันทึกคะแนนลง Leaderboard แล้ว!', 'success');
-    document.getElementById('btn-save-score').disabled = true;
-  });
-
-  // Teacher Mode Form & Tools
-  document.getElementById('teacher-search').addEventListener('input', renderTeacherList);
-  document.getElementById('teacher-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const idx = parseInt(document.getElementById('tf-index').value, 10);
-    const obj = {
-      q: document.getElementById('tf-question').value.trim(),
-      o: [
-        document.getElementById('tf-opt0').value.trim(),
-        document.getElementById('tf-opt1').value.trim(),
-        document.getElementById('tf-opt2').value.trim(),
-        document.getElementById('tf-opt3').value.trim()
-      ],
-      a: parseInt(document.getElementById('tf-answer').value, 10),
-      d: document.getElementById('tf-diff').value,
-      e: document.getElementById('tf-exp').value.trim()
-    };
-    if (idx >= 0) {
-      questions[idx] = obj;
-      showToast('อัปเดตคำถามเรียบร้อยแล้ว', 'success');
-    } else {
-      questions.push(obj);
-      showToast('เพิ่มคำถามใหม่เรียบร้อยแล้ว', 'success');
-    }
-    saveQuestions();
-    e.target.reset();
-    document.getElementById('tf-index').value = -1;
-    document.getElementById('tf-submit-btn').innerHTML = '<i class="fa-solid fa-plus mr-1"></i> บันทึกคำถาม';
-    document.getElementById('tf-cancel-btn').classList.add('hidden');
-    renderTeacherList();
-  });
-
-  document.getElementById('tf-cancel-btn').addEventListener('click', () => {
-    document.getElementById('teacher-form').reset();
-    document.getElementById('tf-index').value = -1;
-    document.getElementById('tf-submit-btn').innerHTML = '<i class="fa-solid fa-plus mr-1"></i> บันทึกคำถาม';
-    document.getElementById('tf-cancel-btn').classList.add('hidden');
-  });
-
-  document.getElementById('btn-export-json').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(questions, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'public-law-questions.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('ส่งออกไฟล์ JSON เรียบร้อยแล้ว', 'success');
-  });
-
-  document.getElementById('input-import-json').addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(reader.result);
-        if (Array.isArray(data) && data.length > 0 && data[0].q && Array.isArray(data[0].o)) {
-          questions = data;
-          saveQuestions();
-          renderTeacherList();
-          showToast(`นำเข้าคำถามสำเร็จ ${data.length} ข้อ!`, 'success');
-        } else {
-          showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
-        }
-      } catch (err) {
-        showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  });
-
-  document.getElementById('btn-reset-questions').addEventListener('click', () => {
-    questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
-    saveQuestions();
-    renderTeacherList();
-    showToast('คืนค่าคลังคำถามเริ่มต้น 80 ข้อแล้ว', 'info');
-  });
-
-  window.onload = function() {
-    animate();
-  };
-});
-</script>
+    init3D();
+  </script>
 </body>
 </html>
