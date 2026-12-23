@@ -226,17 +226,17 @@
         <div class="char-card selected" onclick="selectChar('student', this)">
           <div class="char-emoji">🎓</div>
           <b>นักศึกษากฎหมาย</b>
-          <div style="font-size:0.75rem; color:#94a3b8;">ชุดฟ้าไซเบอร์</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">ชุดฟ้าไซเบอร์ + หมวก</div>
         </div>
         <div class="char-card" onclick="selectChar('judge', this)">
           <div class="char-emoji">⚖️</div>
           <b>ผู้พิพากษาตัวน้อย</b>
-          <div style="font-size:0.75rem; color:#94a3b8;">ชุดดำ-ทอง</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">ชุดครุยดำ-ทอง + ค้อน</div>
         </div>
         <div class="char-card" onclick="selectChar('lawyer', this)">
           <div class="char-emoji">💼</div>
           <b>ทนายความไซเบอร์</b>
-          <div style="font-size:0.75rem; color:#94a3b8;">ชุดม่วงนีออน</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">สูทม่วงนีออน + กระเป๋า</div>
         </div>
       </div>
       <button onclick="showScreen('menu-screen')">ตกลง</button>
@@ -491,27 +491,112 @@
       showScreen('leaderboard-screen');
     }
 
-    // ===== UI & Character Selection =====
+    // ===== Character Builder (3D Models) =====
     let selectedChar = 'student';
-    const CHAR_COLORS = { student: 0x38bdf8, judge: 0xfacc15, lawyer: 0xa855f7 };
     const CHAR_NAMES = { student: 'นักศึกษากฎหมาย', judge: 'ผู้พิพากษาตัวน้อย', lawyer: 'ทนายความไซเบอร์' };
+    let playerGroup, leftArm, rightArm, leftLeg, rightLeg;
+
+    function buildCharacterMesh(type) {
+      const group = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd5b4 });
+
+      let bodyColor = 0x38bdf8, legColor = 0x1e3a8a, accentColor = 0xffffff;
+      if (type === 'judge') { bodyColor = 0x111827; legColor = 0x0f172a; accentColor = 0xfacc15; }
+      else if (type === 'lawyer') { bodyColor = 0x6b21a8; legColor = 0x3b0764; accentColor = 0x38bdf8; }
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor });
+      const legMat = new THREE.MeshStandardMaterial({ color: legColor });
+      const accentMat = new THREE.MeshStandardMaterial({ color: accentColor });
+
+      // ลำตัว
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.45), bodyMat);
+      torso.position.y = 1.05;
+      group.add(torso);
+
+      // หัว
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), skinMat);
+      head.position.y = 1.82;
+      group.add(head);
+
+      // พร็อพประจำตัวละคร
+      if (type === 'student') {
+        // หมวกรับปริญญา
+        const capBase = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.6), legMat);
+        capBase.position.y = 2.12;
+        const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.06, 0.85), bodyMat);
+        capTop.position.y = 2.2;
+        group.add(capBase, capTop);
+        // หนังสือกฎหมาย
+        const book = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.35, 0.12), accentMat);
+        book.position.set(0.55, 0.9, 0.25);
+        group.add(book);
+      } else if (type === 'judge') {
+        // วิก/แถบทองและค้อนผู้พิพากษา
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.48), accentMat);
+        collar.position.set(0, 1.4, 0.02);
+        group.add(collar);
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.38, 0.62), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+        hair.position.set(0, 2.02, -0.04);
+        group.add(hair);
+        const gavelHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+        gavelHandle.rotation.x = Math.PI / 2;
+        gavelHandle.position.set(0.55, 0.85, 0.25);
+        const gavelHead = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 10), accentMat);
+        gavelHead.rotation.z = Math.PI / 2;
+        gavelHead.position.set(0.55, 0.85, 0.5);
+        group.add(gavelHandle, gavelHead);
+      } else if (type === 'lawyer') {
+        // แว่นไซเบอร์นีออนและกระเป๋าเอกสาร
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.7 }));
+        visor.position.set(0, 1.85, 0.26);
+        group.add(visor);
+        const briefcase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.48), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        briefcase.position.set(0.58, 0.62, 0.1);
+        group.add(briefcase);
+      }
+
+      // แขน
+      leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), bodyMat);
+      leftArm.position.set(-0.56, 1.05, 0);
+      rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.24), bodyMat);
+      rightArm.position.set(0.56, 1.05, 0);
+      group.add(leftArm, rightArm);
+
+      // ขา
+      leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.28), legMat);
+      leftLeg.position.set(-0.22, 0.31, 0);
+      rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.28), legMat);
+      rightLeg.position.set(0.22, 0.31, 0);
+      group.add(leftLeg, rightLeg);
+
+      return group;
+    }
+
+    function updatePlayerModel() {
+      const oldPos = playerGroup ? playerGroup.position.clone() : new THREE.Vector3(0, 0, 2);
+      if (playerGroup) scene.remove(playerGroup);
+      playerGroup = buildCharacterMesh(selectedChar);
+      playerGroup.position.copy(oldPos);
+      scene.add(playerGroup);
+    }
 
     function selectChar(type, el) {
       selectedChar = type;
       document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
       el.classList.add('selected');
       document.getElementById('selected-char-name').innerText = CHAR_NAMES[type];
-      if (player) player.material.color.setHex(CHAR_COLORS[type]);
+      if (scene) updatePlayerModel();
     }
+
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       if (id) document.getElementById(id).classList.add('active');
     }
 
     // ===== Three.js 3D Engine =====
-    let scene, camera, renderer, player;
+    let scene, camera, renderer;
     let gameRunning = false, gamePaused = false;
-    let lane = 0, playerY = 0, velY = 0, isJumping = false;
+    let lane = 0, playerY = 0, velY = 0, isJumping = false, runCycle = 0;
     let score = 0, coins = 0, correctCount = 0, dist = 0, speed = 0.45;
     let hasShield = false, magnetTimer = 0;
     let objects = [], spawnTimer = 0, quizTimerInt = null;
@@ -531,7 +616,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       document.getElementById('game-container').appendChild(renderer.domElement);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
       const dl = new THREE.DirectionalLight(0x38bdf8, 1);
       dl.position.set(5, 16, 10);
       scene.add(dl);
@@ -556,10 +641,8 @@
         });
       }
 
-      // Player
-      player = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 1.1), new THREE.MeshStandardMaterial({ color: CHAR_COLORS[selectedChar] }));
-      player.position.set(0, 0.8, 2);
-      scene.add(player);
+      // สร้างตัวละคร 3D เริ่มต้น
+      updatePlayerModel();
 
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -605,7 +688,8 @@
       lane = 0; playerY = 0; velY = 0; isJumping = false;
       score = 0; coins = 0; correctCount = 0; dist = 0; speed = 0.45;
       hasShield = false; magnetTimer = 0; spawnTimer = 0;
-      player.material.color.setHex(CHAR_COLORS[selectedChar]);
+      updatePlayerModel();
+      playerGroup.position.set(0, 0, 2);
       updateHUD(); showScreen(null);
       document.getElementById('hud').style.display = 'flex';
       document.getElementById('touch-controls').style.display = 'flex';
@@ -719,12 +803,22 @@
       requestAnimationFrame(animate);
       if (gameRunning && !gamePaused) {
         const targetX = lane * 3.5;
-        player.position.x += (targetX - player.position.x) * 0.22;
+        playerGroup.position.x += (targetX - playerGroup.position.x) * 0.22;
         if (isJumping) {
           playerY += velY; velY -= 0.016;
           if (playerY <= 0) { playerY = 0; velY = 0; isJumping = false; }
         }
-        player.position.y = 0.8 + playerY;
+        playerGroup.position.y = playerY;
+
+        // แอนิเมชันวิ่ง
+        if (!isJumping && leftLeg && rightLeg && leftArm && rightArm) {
+          runCycle += speed * 0.35;
+          const swing = Math.sin(runCycle) * 0.65;
+          leftLeg.rotation.x = swing;
+          rightLeg.rotation.x = -swing;
+          leftArm.rotation.x = -swing;
+          rightArm.rotation.x = swing;
+        }
 
         dist += speed * 0.6;
         score += 0.12;
@@ -740,11 +834,11 @@
           obj.mesh.position.z += speed;
           if (obj.type === 'coin' || obj.type === 'shield' || obj.type === 'magnet') obj.mesh.rotation.y += 0.08;
           if (obj.type === 'coin' && magnetTimer > 0 && obj.mesh.position.z > -12) {
-            obj.mesh.position.x += (player.position.x - obj.mesh.position.x) * 0.18;
+            obj.mesh.position.x += (playerGroup.position.x - obj.mesh.position.x) * 0.18;
           }
 
-          const dz = Math.abs(obj.mesh.position.z - player.position.z);
-          const dx = Math.abs(obj.mesh.position.x - player.position.x);
+          const dz = Math.abs(obj.mesh.position.z - playerGroup.position.z);
+          const dx = Math.abs(obj.mesh.position.x - playerGroup.position.x);
 
           if (obj.type === 'gate' && dz < 0.8) { scene.remove(obj.mesh); objects.splice(i, 1); triggerQuiz(); continue; }
           if (obj.type === 'coin' && dz < 1.2 && dx < 1.3) { coins++; score += 10; scene.remove(obj.mesh); objects.splice(i, 1); continue; }
